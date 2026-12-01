@@ -67,6 +67,9 @@ Branch: <branch> จาก <base>
 
 ## The pipeline
 
+**Helper skills** (the `plugin:skill` names in the steps below): invoke with the Skill tool and run them inline, scoped to this task's
+blast radius. Not installed → skip and say so in one line; the step still runs.
+
 ### 1. รูปแบบคำตอบ — มาจาก plugin
 กติกาภาษา, โครงคำตอบ, ภาพเล็กแบบ show-me และรูปแบบคำถาม 1A/1B อยู่ใน section `happy-code:style`
 ที่ hook ของ plugin นี้ใส่ใน system prompt ทุก session — ไม่ต้องโหลด skill ใด.
@@ -191,7 +194,7 @@ Grill จบ → โหลด `to-spec` ด้วยการอ่านไฟ�
 - ไม่แตะ shared code, API contract หรือ DB schema;
 - ไม่มีทางเลือกที่ user ต้องตัดสินใจ (มี → ถามด้วย block 1A/1B ก่อนแล้วค่อยเข้า lane).
 
-Flow: หา root cause (อ่านโค้ด + repro) → test แดง (unit test หรือ script ตาม "Verification
+Flow: หา root cause (อ่านโค้ด + repro; สาเหตุไม่ชัดหลังอ่านรอบแรก → `mattpocock-skills:diagnosing-bugs`) → test แดง (unit test หรือ script ตาม "Verification
 recipes" ใน step 4) → แก้ → test เขียว + ตรวจบนจอ → รายงานสาเหตุ (`file:line`), สิ่งที่แก้ และผลตรวจ
 → commit เมื่อ user สั่ง. ไม่ทำ spec, tickets หรือ impact diagram. บอกหนึ่งบรรทัดว่า "quick-fix lane".
 ไม่เข้าเงื่อนไขข้อใดข้อหนึ่ง → ใช้ full pipeline.
@@ -201,7 +204,8 @@ recipes" ใน step 4) → แก้ → test เขียว + ตรวจบ
 radius with grep/Glob yourself, don't guess. Cover both:
 - **ในโปรแกรมตัวเอง** — every layer the screen touches (entity / slice / controller /
   SPA), other call sites of the function or SQL you're changing, DB columns & migrations,
-  label/message keys.
+  label/message keys. งานเพิ่มหรือแก้ migration / script ใน `db/` → `backend-design:review-migration`
+  ต่อไฟล์ (lock, backfill, rollback); ความเสี่ยงที่เจอเข้ารายงาน จุดกระทบ → ความเสี่ยง → แนวทาง.
 - **ของคนอื่น** — shared code (DB function, shared component, base class, common SQL),
   other screens/modules calling it, API contract consumers, files another branch or the
   user's WIP is editing.
@@ -262,7 +266,8 @@ outside the task = say so in one line.
 5. **FE vs BE รายกติกา** สองทาง — BE หลวมกว่า FE, FE เข้มกว่า BE · option FE=BE on → ข้อความต้องตรงกัน.
 6. **คนอ่านต่อ** — module / report / export / print อื่นที่อ่านข้อมูลนี้ใช้นิยามเดียวกันไหม (query read-only).
 7. **ลำดับ error** และผิดหลายข้อใน request เดียว · หลาย tab / หลายคนแก้พร้อมกัน (บันทึกเป็นความเสี่ยง).
-8. **สิทธิ์** — ทุกแถวของตารางจุดที่ข้อมูลโผล่ (step 2) มีเคส.
+8. **สิทธิ์** — ทุกแถวของตารางจุดที่ข้อมูลโผล่ (step 2) มีเคส. งานแตะ endpoint, auth หรือ input จากผู้ใช้ →
+   `owasp-security-audit:security-audit` บนไฟล์ใน blast radius; ทุก finding = เคสใน matrix (IDOR, injection, mass assignment).
 9. **ข้อความ / label** มีครบทุก env · วันที่ เวลา โซนเวลา ปฏิทิน (เช่น พ.ศ. / ค.ศ.).
 10. **mutation check** — ทุกกติกา: ปิดชั่วคราวแล้ว test ของกติกานั้นต้องแดง (ทำตอน step 4).
 11. **ช่องว่าง** — ข้อมูล dev ไม่พอให้ทดสอบ → เสนอ seed script ให้ user รัน ไม่ทิ้งเงียบ.
@@ -337,7 +342,8 @@ path and this skill forbids it.
   start the quality pass before spec is ✅. Review as an adversary, not an author: the
   quality pass checks the Sonar/complexity rules above AND REJECTS over-engineering —
   speculative generality, one-impl interfaces, needless new deps, boilerplate, gratuitous
-  method-splitting — sending it back to the lazy version. Review by reading the code — do
+  method-splitting — sending it back to the lazy version. Run that over-engineering half as
+  `ponytail:ponytail-review` on the diff: every finding gets fixed or a one-line reason to keep it. Review by reading the code — do
   NOT run a Sonar scan; the rules are the point, the scanner is not. Report both verdicts
   to the user in one short block. Option FE=BE on (step 3) → the spec pass also checks
   every FE rule has its BE rule and message, field by field.
@@ -363,6 +369,8 @@ path and this skill forbids it.
   |---|---|
   | แก้ DB function / SQL logic (DB read-only สำหรับเรา) | query read-only: ดึง expression จาก script ที่จะรันจริง (ห้ามพิมพ์ซ้ำ), cross join ทุก combination ของ input แล้วเทียบเก่ากับใหม่. นับ (1) แบบที่เก่าถูกแต่ใหม่ต่าง ต้องเป็น 0 (2) แบบที่ผลไม่ valid หรือ NULL (3) แถวข้อมูลจริงที่ผลเปลี่ยน |
   | จัด layout UI (grid, ฟอร์ม) | วัดด้วย Playwright `evaluate`: ความกว้างช่องเทียบกับความกว้างข้อความ + padding + ไอคอน และจำนวนบรรทัดต่อ cell. แนบภาพก่อน/หลัง. ห้ามกะด้วยตา |
+  | query ใน loop / ORM ที่โหลดลูก, SQL ใหม่บนตารางใหญ่ | `backend-design:hunt-n-plus-one` บนไฟล์ที่แก้ แล้ว `backend-design:explain-this-query` กับ query ที่เหลือ: จำนวน query ต่อ request คงที่ และ plan ใช้ index |
+  | BE รับค่าที่จอซ่อนหรือกรองออก (เลนส์ 4–5) | `postman:api-testing` ยิง endpoint ตรงด้วยค่านั้น: assert status และข้อความ error ตรงกับจอ. เก็บ request เป็น collection ใน `.scratch/<feature-slug>/` |
   | bug SPA ที่ไม่มี spec runner | Playwright repro script เป็น test แดง: assert บน state จริง (`sessionStorage`, `ng.getComponent(el).<form>.value`, response ของ API). รันก่อนแก้ (แดง) และหลังแก้ (เขียว) |
   | ข้อความบนจอ, flow หลายจอ / หลาย tab, FE กับ BE ต้องได้ข้อความเดียวกัน | `happy-code:happy-screen-test` — ถาม user ก่อน (step 7b) แล้วเล่น test plan บน Chrome ให้ user ตรวจเอง |
 
