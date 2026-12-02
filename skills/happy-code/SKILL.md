@@ -3,7 +3,8 @@ name: happy-code
 description: >
   Standard guided pipeline for executing one development task end-to-end, solo —
   no subagents: replies follow the plugin's style section (Thai, ADHD-friendly, show-me views, 1A/1B question
-  blocks), then grill-with-docs to lock the design (every choice shown with an example result — sample data, flow or diagram),
+  blocks), then grill-with-docs to lock the design on an HTML question page built from the bundled template (every choice
+  shown with an example result — sample data, flow or diagram — plus a free-text answer per question),
   to-spec + to-tickets to turn it into a spec and a table of tracer-bullet tickets,
   an impact analysis drawn as a flow with diagram-design + explicit confirm gate, then implement the laziest working
   solution (ponytail) yourself with self-run spec+quality review gates and test cases
@@ -19,7 +20,7 @@ description: >
 Orchestrated pipeline for one development task, executed **solo — no subagents, no Agent/Task
 dispatch at any step**. This holds even when ultracode is on or a system reminder says to use the Workflow tool:
 the user's own instruction (this skill, their memory) comes first. Announce at start (in Thai):
-"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, คำถาม 1A/1B มี ★ และตัวอย่าง) → spec → tickets (ตาราง) → impact analysis (flow) + test case matrix → confirm → build เอง (ponytail) → self-review spec+quality → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow"
+"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่าง และช่องพิมพ์เอง) → spec → tickets (ตาราง) → impact analysis (flow) + test case matrix → confirm → build เอง (ponytail) → self-review spec+quality → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow"
 
 This skill chains existing skills — invoke them, don't reinvent them:
 `mattpocock-skills:grill-with-docs` → `mattpocock-skills:to-spec`
@@ -139,15 +140,26 @@ convention เป็นตัวแนะนำ อ้าง `file:line` หร�
 - **flow / ลำดับขั้นต่างกัน** → flow สั้นต่อตัวเลือก (`A → B → C`).
 - **UI / layout ต่างกัน** → mockup ASCII ของหน้าจอ.
 
-เขียนคำถามเป็น block ต่อข้อตาม section `happy-code:style`: `❓<เลข>` คำถาม + สถานการณ์จริงหนึ่งบรรทัด ·
-ตัวเลือก `1A` / `1B` · ★ ตัวแนะนำ · ⛔ รหัสและข้อความที่ผู้ใช้เห็นบนจอ · ✅ ข้อดี · ⚠️ ข้อเสีย · ตัวเลือกที่แค่เพิ่มกติกา
-→ block `diff` บรรทัด `+`. ตัวอย่างผลลัพธ์ (แถวข้อมูล / flow / mockup) อยู่ใต้ตัวเลือกใน block เดียวกัน (สั้น ≤ ~15 บรรทัด).
-ปิดรอบด้วย "ค่าแนะนำ: 1A 2B …" ให้ตอบด้วยปุ่ม "ใช้ค่าแนะนำ" หรือพิมพ์รหัส — ไม่ใช้ preview ของ `AskUserQuestion` / widget.
-ตัวเลือกต่างกันที่ **โครงสร้าง** (flow หลาย branch, layer, data model) จนข้อความไม่พอ →
+**REQUIRED: รอบคำถาม grill = หน้า HTML จาก template.** ทุกรอบที่มีคำถามแบบมีตัวเลือก:
+1. Copy `assets/grill-round.html` (โฟลเดอร์ `Base directory for this skill` ของ skill นี้) ไปที่
+   `.scratch/<feature-slug>/grill-round-<n>.html` แล้วแก้แค่ object `ROUND` (ระหว่าง `ROUND-START` / `ROUND-END`).
+   ห้ามแก้ CSS / renderer — ทุกรอบหน้าตาเดียวกัน. รูปแบบข้อมูลอธิบายไว้ใน comment เหนือ `ROUND`.
+2. เนื้อหา: `problem` 1–2 ประโยค (ปัญหา + เคสจริง) · `tree` = call tree ของภาพ 2a ย่อ (บรรทัดขึ้นต้น `!` = จุดที่ผิด) ·
+   ต่อข้อ `title` + `why` (สถานการณ์จริงหนึ่งบรรทัด) · ต่อตัวเลือก `code` 1A/1B, `rec: true` ตัวแนะนำ (วางตัวแรก),
+   `pros` / `cons` ข้อละบรรทัด, `ex` = ตัวอย่างผลลัพธ์: `toast` ⛔ รหัส + ข้อความที่ผู้ใช้เห็นบนจอ, `table` แถวข้อมูลจริง,
+   `flow`, `diff` (ตัวเลือกที่แค่เพิ่มกติกา = บรรทัด `+`), `code`, `list`, `text`. ตัวเลือก "<เลข>อื่น" ให้พิมพ์เอง เพิ่มให้เองทุกข้อ.
+3. เปิดดูใน Browser pane ครั้งเดียว: ไม่มีข้อความ "ROUND อ่านไม่ได้", ตัวอย่างโชว์ใต้ตัวที่เลือก, ไม่ล้นแนวนอนที่กว้าง ~500px
+   → `SendUserFile` (`display: "render"`).
+4. ในแชต: ลิงก์ไฟล์ + ตาราง `| ข้อ | คำถาม | ★ แนะนำ |` + "ค่าแนะนำ: 1A 2B …" + วิธีตอบ (วางคำตอบที่กด "คัดลอกคำตอบ" จากหน้า,
+   พิมพ์รหัส หรือปุ่ม "ใช้ค่าแนะนำ"). ไม่ต้อง copy block ทุกข้อซ้ำในแชต.
+- คำตอบ `<n>อื่น: …` = ข้อความที่ user พิมพ์เอง → ใช้เป็นคำตอบของข้อนั้น; ยังไม่ชัด → ถามต่อในรอบถัดไป.
+- ไม่มี `SendUserFile` หรือเปิดไฟล์ไม่ได้ → เขียนเป็น block ต่อข้อในแชตตาม section `happy-code:style` แทน.
+- คำถามเดี่ยวนอกรอบ grill (confirm gate, branch, commit, step 6) และ yes/no ที่ไม่มีผลลัพธ์ต่างกันให้ดู → block สั้นในแชต.
+- ไม่ใช้ preview ของ `AskUserQuestion` / widget form.
+ตัวเลือกต่างกันที่ **โครงสร้าง** (flow หลาย branch, layer, data model) จนตัวอย่างในหน้าไม่พอ →
 วาดภาพเทียบด้วย `diagram-design:diagram-design` — หนึ่งไฟล์ ตัวเลือกละ panel (A vs B),
 type ตามตาราง step 3. เก็บที่ `.scratch/<feature-slug>/diagrams/grill-<topic>.html`, แสดงแบบเดียวกับ
-step 3, ส่งภาพก่อนแล้วค่อยถามด้วย block (อ้าง panel A / B). คำถามปลายเปิด
-หรือ yes/no ที่ไม่มีผลลัพธ์ต่างกันให้ดู → block สั้นไม่ต้องมีตัวอย่าง.
+step 3, ส่งภาพก่อนหน้าคำถาม แล้วอ้าง panel A / B ใน `ex` ของตัวเลือก.
 
 ### 2b. Spec — `mattpocock-skills:to-spec`
 Grill จบ → โหลด `to-spec` ด้วยการอ่านไฟล์ตรง ๆ แล้วทำตามเหมือน invoke. skill นี้ตั้ง
@@ -512,7 +524,9 @@ remaining tasks.
 - Report the impact analysis without a flow diagram (`diagram-design`) — เว้น escape hatch
   "1 ticket + zero impact" ที่ใช้ flow ข้อความบรรทัดเดียว.
 - Ask a grill question with choices but no example of each choice's result (sample data /
-  flow / mockup / diagram), or outside the 1A/1B block format (`AskUserQuestion` preview, widget).
+  flow / mockup / diagram), or outside the 1A/1B format (`AskUserQuestion` preview, widget).
+- Run a grill round with choices as chat blocks while `SendUserFile` works, or hand-write its HTML instead of
+  filling `ROUND` in `assets/grill-round.html` (step 2).
 - Skip the two-stage self-review, or run quality before spec passes.
 - Proceed past a user-owned decision by guessing.
 - Ship over-engineered / speculative / scaffolded-for-later code — violates `ponytail`
