@@ -146,17 +146,32 @@ async function clearSelect(page, name) {
 // A server-search ng-select wrapped in another component (e.g. <typeahead formControlName>). Its options are labels
 // such as names, not codes: types `keyword` when given, picks the option containing `text` (or the first), and
 // returns the picked label so the verdict can show what was chosen.
+// The panel shows a disabled "ไม่พบข้อมูล" / "loading" option before the search answers: picking it selects nothing, so
+// only enabled options count (the keyword may be a code the label does not show, so it is not used as a filter).
+// Afterwards the field must hold a value; an empty field throws instead of letting the case go on without it.
 async function pickTypeahead(page, name, { host = 'typeahead', keyword, text } = {}) {
   const sel = page.locator(`${host}[formcontrolname="${name}"] ng-select`);
   await click(page, sel.locator('.ng-select-container'));
-  if (keyword) await page.keyboard.type(keyword, { delay: 45 * PACE });
-  let option = page.locator('.ng-dropdown-panel .ng-option');
-  if (text) option = option.filter({ hasText: text });
-  option = option.first();
+  if (keyword) {
+    await page.keyboard.type(keyword, { delay: 45 * PACE });
+    // typing at a human pace fires the debounced server search after the local filter already shows the option;
+    // a click before that answer lands on the old list, the new items replace it, and the field ends up empty
+    await page.waitForTimeout(600);
+    await page.waitForLoadState('networkidle').catch(() => {});
+  }
+  const enabled = page.locator('.ng-dropdown-panel .ng-option:not(.ng-option-disabled)');
+  let option = enabled.filter({ hasText: text || keyword || '' }).first();
+  // The list opened before typing still shows the default rows until the keyword search answers: wait for an option
+  // with the keyword (codes usually show in the label); a label without it falls back to the first row once idle.
+  if (!text && keyword && !(await option.waitFor({ timeout: 8000 }).then(() => true, () => false))) {
+    await page.waitForLoadState('networkidle').catch(() => {});
+    option = enabled.first();
+  }
   await option.waitFor({ timeout: 15000 });
   const label = (await option.innerText()).split(/\r?\n/)[0].trim();
   await click(page, option);
   await settle(page, 1200);
+  if (!(await sel.locator('.ng-value').count())) throw new Error(`pickTypeahead ${name}: "${label}" clicked but the field is still empty`);
   return label;
 }
 

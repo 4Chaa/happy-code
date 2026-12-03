@@ -64,6 +64,14 @@ Log ที่ script พิมพ์: `BROWSER READY|CLOSED`, `LOGIN NEEDED|LOGG
 | toast สีไม่ตรงที่คาด | interceptor แยกสีตาม status (เช่น 403 = warning เหลือง, 400 = error แดง) | อ่าน interceptor ก่อนเขียนผลที่คาด; ตรวจด้วย `toastKind` |
 | `.ps1` ที่มีภาษาไทย parse error / ตัวเพี้ยน | Windows PowerShell 5.1 อ่าน UTF-8 ไม่มี BOM เป็น ANSI | เซฟ `.ps1` เป็น UTF-8 with BOM |
 | `DB_CMD` ที่เป็น Python พิมพ์ไทยพัง | `python -I` ไม่อ่าน `PYTHONIOENCODING` | `python -I -X utf8 <script>` |
+| คลิก radio / ช่องในแถวแล้วค่าไม่เปลี่ยน (check แดง "ค่าบนจอ") | control ยัง disabled: จอเปิดให้แก้หลัง response ที่มาทีหลัง detail (เช่น `event-permissions` ของปุ่ม workflow ช้ากว่า ~1.5 วินาที) | helper เปิด record รอทั้ง detail และ response ที่เปิด control ก่อนคืนค่า; `networkidle` ไม่พอเพราะ request นั้นเริ่มหลัง idle |
+| `filter({ has })` ไม่เคยเจอ ทั้งที่ element อยู่บนจอ | `has` ต้องเป็น locator ที่นับจาก element ที่ filter (relative) — ใส่ locator ที่เริ่มจาก `page` / pane = ไม่มีวันตรง | `filter({ hasText })` หรือ `has: page.locator('tag', { hasText })` แบบไม่มี ancestor |
+| แถวที่ควรกางกลับหุบ แล้วหาช่องในแถวไม่เจอ | หา element ไม่เจอ (ยังไม่ render / locator ผิด) แล้วกด toggle ทั้งที่แถวกางอยู่แล้ว | รอ element ก่อน (`waitFor` ~3 วินาที) ค่อย toggle; toggle แล้วรออีกครั้ง |
+| typeahead "เลือก" แล้วช่องยังว่าง ขั้นต่อไปหาตัวเลือกไม่เจอ | พิมพ์ช้าแบบคน (`HUMAN_PACE` ≥ 1) → ตัวเลือกขึ้นจากรายการเดิมก่อน แล้วคำค้นถูกส่งไป server (debounce) · คลิกก่อนผลค้นกลับ = รายการใหม่มาแทน ค่าที่เลือกหาย (`HUMAN_PACE=0` คำค้นไม่ถูกส่ง จึงไม่เกิด) · และตัวเลือก disabled "ไม่พบข้อมูล" | `pickTypeahead` รอ `networkidle` หลังพิมพ์, ข้ามตัวเลือก disabled, throw ถ้าช่องยังว่าง · ทดสอบ helper ที่ pace เดียวกับตอนเล่นจริง |
+| กล่อง `waitFor` ม่วงค้างทั้งที่ผู้ทดสอบทำแล้ว | เงื่อนไขอ่านผิด element (ชื่อผู้ใช้อยู่แถบเมนูข้าง ไม่ใช่ `app-header`) | ลอง `done()` กับหน้าจริงครั้งเดียวก่อนรัน; จริงอยู่แล้ว → ข้ามกล่อง (`(await done()) \|\| await Q.waitFor(...)`) |
+| regex ใน `cases.js` ไม่ตรงทั้งที่ข้อความบนจอถูก | แก้ไฟล์ผ่าน heredoc + python: `\b` / `\s` กลายเป็น backspace / escape หาย — `node --check` ไม่จับ | แก้ `cases.js` ด้วย Edit tool; สงสัย → `grep -P '\x08'` |
+| เคสแรกหลัง waiter พังที่จอค้นหา (ตัวหมุนไม่หาย) | waiter เห็น API process ใหม่แล้วเริ่ม แต่ user restart ซ้ำ / API ยังอุ่นเครื่อง | waiter ต้องเห็น endpoint ใหม่ตอบ (401 / 400 ไม่ใช่ 404 / 000) แล้วรออีก ~30 วินาที; `StartTime` เป็น null ระหว่าง restart — กันไว้ |
+| ผลที่คาดของโมดูลอื่นผิด (เช่น "วิชาเข้าใบลงทะเบียนเดิม") | ระบบปลายทางสร้าง record แบบของตัวเอง (ลงทะเบียนเพิ่ม = ใบใหม่ `20A1`) | query ข้อมูลจริงที่โมดูลพี่น้องเคยสร้าง (`created_program`, ประเภท) ก่อนเขียนผลที่คาด |
 
 ## Pattern ที่ใช้บ่อย
 - **เล่นจอแบบคน:** `await K.type(page, page.locator('textbox[formcontrolname="enInfo"] input'), code)` →

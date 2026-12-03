@@ -94,6 +94,11 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
    **รอ response ไม่ใช่รอเวลา** — ขั้นที่ยิง request แล้วจอเปลี่ยนตามผล (เลือก dropdown ที่โหลดของต่อ, เปิด record)
    ใช้ `K.pickAndWait(page, name, text, /url/)` หรือ `page.waitForResponse` ก่อนอ่านผล. call แรกหลัง restart API ช้าเป็นวินาที;
    รอเวลาตายตัวแล้วอ่าน = เห็นของเก่าแล้วตีว่าระบบผิด. อ่าน state ของ component ผ่าน `K.component(page, selector)` (รอ element ก่อน).
+   control ที่จอเปิดให้แก้ทีหลัง (radio ของผู้อนุมัติเปิดหลังปุ่ม workflow โหลด) → helper เปิด record รอ response นั้นด้วย.
+   **ลอง helper ใหม่กับจอจริงก่อนผู้ทดสอบเห็น** — helper ที่เขียนจากการอ่านโค้ด (เปิด record, เลือก radio / typeahead, กางแถว,
+   เงื่อนไข `waitFor`) รันแบบ read-only หนึ่งครั้งบน Chrome เดิม (script สั้นที่ `K.attach()` แล้วพิมพ์ค่าที่จอแสดง) ก่อนใส่ในเคส.
+   หลังเลือกค่า ให้ helper ตรวจว่าช่องมีค่าจริง ไม่ใช่เชื่อว่าคลิกแล้วติด. run ที่พังเพราะ helper = ผู้ทดสอบเสียรอบ + รันใหม่.
+   แก้ `cases.js` ด้วย Edit tool — heredoc + python กลืน `\b` / `\s` ใน regex โดย `node --check` ไม่เตือน.
 4. `Q.verdict(page, tc, [Q.check(เรื่อง, ที่ถูกต้อง, ที่ระบบได้, ok)], source)`.
    **หยุดเฉพาะจุดที่มีข้อความให้คนดู** (toast, ข้อความใต้ช่อง, ข้อความใน grid, การ์ด progress).
    ข้อมูลล้วนตรวจใน script แล้วใส่ผลลงตารางเดียวกัน. toast ใส่ทั้งข้อความและสี (`K.toastKind`).
