@@ -8,34 +8,28 @@
   happy-code step 2 — หน้าคำถาม grill หนึ่งรอบ
   ใช้: copy ไฟล์นี้ไป .scratch/<feature-slug>/grill-round-<n>.html แล้วแก้แค่ block ROUND (ระหว่าง ROUND-START / ROUND-END)
   ห้ามแก้ CSS และ renderer ด้านล่าง — ทุกรอบจะได้หน้าตาเดียวกัน
+  สี / ฟอนต์ชุดเดียวกับ assets/visual-kit.html (หน้าภาพของขั้นอื่น)
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0F172A; --raise: #172033; --well: #1E293B; --fg: #F1F5F9; --fg-2: #A3B1C6;
-    --line: #2B3A52; --accent: #4ADE80; --accent-soft: rgba(74, 222, 128, .10); --on-accent: #052E16;
-    --danger: #F87171; --danger-soft: rgba(248, 113, 113, .12); --warn: #FBBF24;
-    --add: rgba(74, 222, 128, .16); --del: rgba(248, 113, 113, .16);
-    --sans: 'IBM Plex Sans', 'IBM Plex Sans Thai', system-ui, sans-serif;
-    --mono: 'JetBrains Mono', 'IBM Plex Sans Thai', ui-monospace, monospace;
-    color-scheme: dark;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #F8FAFC; --raise: #FFFFFF; --well: #F1F5F9; --fg: #0F172A; --fg-2: #475569;
-      --line: #DCE3EC; --accent: #15803D; --accent-soft: #ECFDF3; --on-accent: #FFFFFF;
-      --danger: #B91C1C; --danger-soft: #FEF2F2; --warn: #B45309; --add: #DCFCE7; --del: #FEE2E2;
-      color-scheme: light;
-    }
+    --bg: #f5f5f5; --raise: #ffffff; --well: #eef0f4; --fg: #2d3142; --fg-2: #4f5d75;
+    --line: #dcdfe6; --accent: #bf4520; --accent-soft: rgba(191, 69, 32, .08); --on-accent: #ffffff;
+    --ok: #2f7d4f; --danger: #b3261e; --danger-soft: #fdecea; --warn: #a15c07;
+    --add: #e5f2ea; --del: #fdecea;
+    --sans: 'Geist', 'Noto Sans Thai', system-ui, sans-serif;
+    --serif: 'Instrument Serif', 'Noto Sans Thai', serif;
+    --mono: 'Geist Mono', 'Noto Sans Thai', ui-monospace, monospace;
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   html { scrollbar-color: var(--line) var(--bg); scroll-padding-bottom: 96px; }
   ::selection { background: var(--accent); color: var(--on-accent); }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 var(--sans); }
   main { max-width: 820px; margin: 0 auto; padding: 48px 24px 140px; }
-  h1 { font-size: 28px; line-height: 1.3; font-weight: 600; margin: 0 0 8px; text-wrap: balance; }
+  h1 { font: 400 34px/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 8px; text-wrap: balance; }
   h2 { font-size: 19px; line-height: 1.4; font-weight: 600; margin: 0; text-wrap: balance; }
   p { margin: 0; }
   .lead { color: var(--fg-2); }
@@ -77,7 +71,7 @@
   .pc { list-style: none; margin: 4px 0 0; padding: 0; font-size: 14.5px; color: var(--fg-2); }
   .pc li { display: flex; gap: 8px; align-items: flex-start; }
   .pc svg { flex: none; width: 16px; height: 16px; margin-top: 4px; }
-  .pro svg { color: var(--accent); }
+  .pro svg { color: var(--ok); }
   .con svg { color: var(--warn); }
 
   .ex { display: none; margin-top: 12px; font-size: 14.5px; }
@@ -92,6 +86,18 @@
   table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
   th, td { border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0; text-align: left; vertical-align: top; }
   th { color: var(--fg-2); font-weight: 600; font-size: 13px; }
+  /* mock = wireframe จอแบบย่อ: 12 คอลัมน์ · mhl = ช่องที่เปลี่ยน (กรอบส้ม) · ghost = ช่องที่หาย / ว่าง */
+  .mock { border: 1px solid #cfd3dc; border-radius: 6px; background: #fff; padding: 10px; overflow-x: auto; }
+  .mock-cap { font: 500 11px var(--mono); color: var(--fg-2); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .mrow { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  .mrow + .mrow { margin-top: 6px; }
+  .mfld { min-width: 0; }
+  .mfld label { display: block; font-size: 11px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mfld .in { border: 1px solid #d5d9e1; border-radius: 3px; background: #f7f8fa; font-size: 12px; padding: 3px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mfld.mhl { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .mfld.ghost .in { border: 1px dashed var(--accent); background: transparent; color: var(--accent); text-align: center; }
+  .mock table { font-size: 12.5px; }
+  .mock .mhl span { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 3px; padding: 0 4px; }
   .opt textarea { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; font: 15px/1.5 var(--sans); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
   .opt textarea::placeholder { color: var(--fg-2); }
 
@@ -143,6 +149,11 @@
 // ข้อความทุกช่องรองรับ **ตัวหนา** และ `code` · ex = ตัวอย่างผลลัพธ์ของตัวเลือก (โชว์เฉพาะตัวที่เลือกอยู่) เรียงจากบนลงล่าง:
 //   { text: '…' } · { list: ['…'] } · { flow: 'A → B → C' } · { toast: ['รหัส', 'ข้อความที่ผู้ใช้เห็นบนจอ'] }
 //   { table: [['หัว', '…'], ['แถว', '…']] } (แถวแรก = หัวตาราง) · { diff: [' context', '-ลบ', '+เพิ่ม'] } · { code: 'โค้ดหลายบรรทัด' }
+//   ตัวเลือกที่ต่างกันที่หน้าจอ → wireframe จอแบบย่อ (ข้อความจริงจาก DB / จอ):
+//   { mock: { caption: 'detail', rows: [[{ span: 2, label: 'ระบบการศึกษา', value: 'ทวิภาค' }, { span: 6, label: 'ประเภทรับสมัคร', value: 'D6921 : …', hl: true }]] } }
+//     span = กี่คอลัมน์จาก 12 · hl: true = ช่องที่เปลี่ยน (กรอบส้ม) · ghost: true = ช่องที่หาย / ไม่มี
+//   { mockTable: { caption: 'ตารางบิดา/มารดา', rows: [['', 'ประเภทความสัมพันธ์', '!สถานภาพ'], ['▸', 'บิดา', '!มีชีวิต ▾']] } }
+//     แถวแรก = หัวตาราง · ขึ้นต้นด้วย ! = ช่องที่เปลี่ยน
 // tree: บรรทัดที่ขึ้นต้นด้วย ! = จุดที่ผิด (สีแดง) · rec: true = ★ แนะนำ (ตัวแรกของข้อ) และถูกเลือกไว้
 // ตัวเลือก "<เลข>อื่น" ให้พิมพ์เอง เพิ่มให้อัตโนมัติทุกข้อ
 const ROUND = {
@@ -227,7 +238,36 @@ const ROUND = {
     table: rows => `<table>${rows.map(tableRow).join('')}</table>`,
     code: value => `<pre>${esc(value)}</pre>`,
     diff: lines => `<pre><span class="lines">${lines.map(diffLine).join('')}</span></pre>`,
+    mock: value => mockBox(value, rows => rows.map(mockRow).join('')),
+    mockTable: value => mockBox(value, rows => `<table>${rows.map(mockTableRow).join('')}</table>`),
   };
+
+  function mockBox(value, body) {
+    const rows = Array.isArray(value) ? value : value.rows ?? [];
+    const caption = value.caption ? `<div class="mock-cap">${esc(value.caption)}</div>` : '';
+    return `<div class="mock">${caption}${body(rows)}</div>`;
+  }
+
+  function mockField(field) {
+    const span = Math.min(12, Math.max(1, Number(field.span) || 12));
+    const kind = [field.hl ? 'mhl' : '', field.ghost ? 'ghost' : ''].join(' ').trim();
+    const label = field.label ? `<label>${esc(field.label)}</label>` : '';
+    return `<div class="mfld ${kind}" style="grid-column: span ${span}">${label}<div class="in">${esc(field.value ?? '')}</div></div>`;
+  }
+
+  function mockRow(row) {
+    return `<div class="mrow">${row.map(mockField).join('')}</div>`;
+  }
+
+  function mockTableRow(row, index) {
+    const tag = index === 0 ? 'th' : 'td';
+    return `<tr>${row.map(cell => {
+      const text = String(cell ?? '');
+      const changed = text.startsWith('!');
+      const body = esc(changed ? text.slice(1) : text);
+      return changed ? `<${tag} class="mhl"><span>${body}</span></${tag}>` : `<${tag}>${body}</${tag}>`;
+    }).join('')}</tr>`;
+  }
 
   function block(entry) {
     const [type, value] = Object.entries(entry)[0];

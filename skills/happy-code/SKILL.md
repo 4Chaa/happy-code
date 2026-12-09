@@ -20,7 +20,7 @@ description: >
 Orchestrated pipeline for one development task, executed **solo — no subagents, no Agent/Task
 dispatch at any step**. This holds even when ultracode is on or a system reminder says to use the Workflow tool:
 the user's own instruction (this skill, their memory) comes first. Announce at start (in Thai):
-"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่าง และช่องพิมพ์เอง) → spec → tickets (ตาราง) → impact analysis (flow) + test case matrix → confirm → build เอง (ponytail) → self-review spec+quality → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow"
+"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่างเป็นภาพ และช่องพิมพ์เอง) → spec (บอร์ดก่อน → หลัง) → tickets (แผนที่ ticket) → บอร์ด confirm (impact + test case matrix) → build เอง (ponytail) → self-review spec+quality (scorecard) → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow · ทุกขั้นมีหน้าภาพ"
 
 This skill chains existing skills — invoke them, don't reinvent them:
 `mattpocock-skills:grill-with-docs` → `mattpocock-skills:to-spec`
@@ -58,6 +58,34 @@ Branch: <branch> จาก <base>
 - ไฟล์อยู่ใน `.scratch/` → ไม่ commit.
 - Ticket Cockpit (pane ของ plugin นี้, `/cockpit`) อ่านไฟล์นี้: คงบรรทัด `Ticket:` / `Branch:` และคอลัมน์ตาราง Tickets ตามแบบ, สถานะขึ้นต้นด้วย `todo` / `doing` / `done`.
 
+## Visual pages — REQUIRED, ทั้ง flow
+ผลลัพธ์ของแต่ละขั้นออกมาเป็นหน้า HTML ที่ **เห็นภาพของสิ่งที่จะเกิดขึ้น** (mockup จอ หรือ diagram) — คนอ่านรู้เรื่องจากภาพ
+ไม่ต้องจินตนาการจากข้อความ.
+
+| ขั้น | ไฟล์ใน `.scratch/<feature-slug>/` | เนื้อหา (block ใน visual kit) |
+|---|---|---|
+| pick-ticket brief | `brief.html` | brief-card ทุก ticket · + screen-pins เมื่อ ticket พูดถึงจอ |
+| 2a ระบบตอนนี้ | `diagrams/current-<n>.html` | งาน UI → paired-screens + code trail · งาน BE / ข้อมูล → diagram-design · งานผสม → ทั้งสอง |
+| 2 grill | `grill-round-<n>.html` | template `assets/grill-round.html` · ตัวเลือกที่ต่างกันที่จอ → ตัวอย่าง `mock` / `mockTable` |
+| 2b spec | `spec-board.html` | spec-board: ตอนนี้ → หลังทำ ต่อการเปลี่ยนแปลง · งาน BE ใช้ตารางข้อมูลก่อน / หลัง |
+| 2c tickets | `tickets.html` | ticket-map: คอลัมน์ตามลำดับที่ต้องรอ + ลูกศร blocked by · ความคืบหน้าดูที่ Ticket Cockpit |
+| 3 confirm | `confirm.html` | confirm-board: chips + blast radius + test matrix + วิธีเขียนที่เลือก (+ impact diagram) |
+| 4 review ต่อ ticket | `review-<NN>.html` | scorecard: criteria → พิสูจน์ด้วยอะไร · แดง → เขียว · mutation · quality · diff ดูใน diff pane |
+
+- **สร้างจาก kit เท่านั้น:** copy `assets/visual-kit.html` (โฟลเดอร์ `Base directory for this skill`) → เก็บ `<style>` ทั้งก้อน ·
+  ใน `<main>` ลบ block KIT ที่ไม่ใช้ แทนข้อมูลตัวอย่างด้วยข้อมูลจริง · ลบบรรทัด `<p class="kit">` · ห้ามเขียน CSS ใหม่ทีละหน้า.
+  diagram ยังวาดด้วย `diagram-design` (ภาพระบบตอนนี้ของงาน BE, impact diagram) โดยใช้สีชุดเดียวกัน.
+- **ข้อมูลจริง:** ข้อความบนจอ / ค่าใน DB / `file:line` จริง · ตัวเลขที่ยังไม่ได้วัดเขียนว่า "ประมาณ" หรือ "ตัวอย่าง".
+- **ความสมจริง:** ก่อน build = wireframe (`.scr` / `.g` / `.fld`, 12 คอลัมน์เหมือน `col-md-n`) · หลัง build ภาพที่โชว์จอ
+  = screenshot จริงจาก Playwright วางข้างไฟล์ (`.shot` + `.mark`). กรอบส้ม `.hl` เฉพาะจุดที่เปลี่ยนหรือผิด ไม่เกิน 2–3 จุดต่อภาพ.
+- **ตรวจก่อนส่ง:** render ครั้งเดียวที่กว้าง ~1280px และ ~500px: ไม่ล้นแนวนอน ตัวอักษร ≥ 11px ไม่มีหมุด / ป้ายทับ label
+  → ส่งด้วย `SendUserFile` (`display: "render"`). ไม่มี `SendUserFile` → บอก path ให้เปิดเอง.
+- **แชตยังเป็นตัวหลักของการตัดสินใจ:** บรรทัดแรก + ลิงก์หน้าภาพ + ตารางสรุปสั้น + ค่าแนะนำ / คำถามปิดท้าย เหมือนเดิม.
+  ภาพเป็นส่วนเสริม ไม่แทนคำตอบ. `spec.md`, `issues/*.md`, `state.md` ยังเขียนครบ (หน้าภาพคือมุมมองให้คนอ่าน).
+- ไฟล์ภาพอยู่ใน `.scratch/` เท่านั้น — ไม่ commit และไม่ publish ออกนอกเครื่อง (artifact / แชร์) ถ้า user ไม่สั่ง.
+- ขั้นที่ไม่มีหน้าภาพ: commit (7) และจบงาน (8) — รายงานในแชตเหมือนเดิม. quick-fix lane (2d) และงาน "1 ticket, ไม่แตก"
+  → ข้าม spec-board / tickets.html ได้ บอกหนึ่งบรรทัด.
+
 ## Long waits — background, never block
 อะไรที่ต้องรอนาน (build / test ชุดใหญ่, job เบื้องหลัง, import ไฟล์ใหญ่, รอ user login / restart server /
 รัน DB script) → รันด้วย `run_in_background` แล้วเฝ้าด้วย `Monitor` หรือ waiter ที่ออกเองเมื่อเงื่อนไขครบ
@@ -91,7 +119,11 @@ convention เป็นตัวแนะนำ อ้าง `file:line` หร�
 `<MODULE>_INTERFACE`) = แนะนำผิดและ user ต้องแก้ให้.
 
 **REQUIRED: ภาพระบบตอนนี้ (2a) — ก่อนคำถามแรก.** หลังอ่านโค้ดและข้อมูลส่วนที่งานแตะ (รวม convention ข้างบน)
-วาดด้วย `diagram-design:diagram-design` ว่าตอนนี้ระบบทำงานยังไง แล้วส่งให้ user ดูก่อนเปิดรอบคำถาม:
+ทำภาพว่าตอนนี้ระบบทำงานยังไง แล้วส่งให้ user ดูก่อนเปิดรอบคำถาม. เลือกตามชนิดงาน:
+- **งาน UI** (ticket พูดถึงสิ่งที่ผู้ใช้เห็นบนจอ) → block **paired-screens** ของ visual kit: wireframe จอที่ผลต่างกัน
+  (เช่น list ขึ้น / detail ไม่ขึ้น) ด้วยข้อความจริง + code trail ใต้ภาพ (`file:line`, บรรทัดที่ผิดสีส้ม) + ตัวเลขจากข้อมูลจริง.
+- **งาน BE / ข้อมูล** → `diagram-design:diagram-design` ตามตารางด้านล่าง.
+- **งานผสม** → ทั้งสองภาพในไฟล์เดียว (paired-screens ก่อน แล้ว diagram).
 
 | สิ่งที่สำคัญในงาน | type |
 |---|---|
@@ -138,7 +170,8 @@ convention เป็นตัวแนะนำ อ้าง `file:line` หร�
 - **ข้อมูล / output ต่างกัน** → ตัวอย่างข้อมูลจริงของแต่ละตัวเลือก: แถวตาราง, JSON response,
   ค่าที่ขึ้นบนจอ, ข้อความใน report. ใช้ค่าสมจริงจาก domain/codebase ไม่ใช่ `foo`/`bar`.
 - **flow / ลำดับขั้นต่างกัน** → flow สั้นต่อตัวเลือก (`A → B → C`).
-- **UI / layout ต่างกัน** → mockup ASCII ของหน้าจอ.
+- **UI / layout ต่างกัน** → ตัวอย่าง `mock` (wireframe ฟอร์ม 12 คอลัมน์ ความกว้างตาม `col-md-n` จริง) หรือ `mockTable`
+  (ตาราง / grid) ในหน้า grill · ช่องที่เปลี่ยน `hl: true` / ขึ้นต้น `!` · ช่องที่หาย `ghost: true` · ข้อความจริงจาก DB / จอ.
 
 **REQUIRED: รอบคำถาม grill = หน้า HTML จาก template.** ทุกรอบที่มีคำถามแบบมีตัวเลือก:
 1. Copy `assets/grill-round.html` (โฟลเดอร์ `Base directory for this skill` ของ skill นี้) ไปที่
@@ -147,7 +180,8 @@ convention เป็นตัวแนะนำ อ้าง `file:line` หร�
 2. เนื้อหา: `problem` 1–2 ประโยค (ปัญหา + เคสจริง) · `tree` = call tree ของภาพ 2a ย่อ (บรรทัดขึ้นต้น `!` = จุดที่ผิด) ·
    ต่อข้อ `title` + `why` (สถานการณ์จริงหนึ่งบรรทัด) · ต่อตัวเลือก `code` 1A/1B, `rec: true` ตัวแนะนำ (วางตัวแรก),
    `pros` / `cons` ข้อละบรรทัด, `ex` = ตัวอย่างผลลัพธ์: `toast` ⛔ รหัส + ข้อความที่ผู้ใช้เห็นบนจอ, `table` แถวข้อมูลจริง,
-   `flow`, `diff` (ตัวเลือกที่แค่เพิ่มกติกา = บรรทัด `+`), `code`, `list`, `text`. ตัวเลือก "<เลข>อื่น" ให้พิมพ์เอง เพิ่มให้เองทุกข้อ.
+   `flow`, `diff` (ตัวเลือกที่แค่เพิ่มกติกา = บรรทัด `+`), `code`, `list`, `text`, `mock` / `mockTable` (ตัวเลือกที่ต่างกันที่จอ).
+   ตัวเลือก "<เลข>อื่น" ให้พิมพ์เอง เพิ่มให้เองทุกข้อ.
 3. เปิดดูใน Browser pane ครั้งเดียว: ไม่มีข้อความ "ROUND อ่านไม่ได้", ตัวอย่างโชว์ใต้ตัวที่เลือก, ไม่ล้นแนวนอนที่กว้าง ~500px
    → `SendUserFile` (`display: "render"`).
 4. ในแชต: ลิงก์ไฟล์ + ตาราง `| ข้อ | คำถาม | ★ แนะนำ |` + "ค่าแนะนำ: 1A 2B …" + วิธีตอบ (วางคำตอบที่กด "คัดลอกคำตอบ" จากหน้า,
@@ -176,9 +210,12 @@ Grill จบ → โหลด `to-spec` ด้วยการอ่านไฟ�
 - ใช้ template ของ skill ครบทุกหัวข้อ: Problem / Solution / User Stories /
   Implementation Decisions / Testing Decisions / Out of Scope / Further Notes.
 - ไม่มี issue tracker ต่อไว้ → เขียนลงไฟล์ `.scratch/<feature-slug>/spec.md` แทน publish.
-- สรุป spec ให้ user (ไทย, caveman) แล้วรอ confirm ก่อนไปขั้นต่อไป.
+- **REQUIRED: `spec-board.html`** (Visual pages) — block spec-board ของ kit: หนึ่งแถวต่อการเปลี่ยนแปลง
+  `ตอนนี้ | หลังทำ | กติกาบรรทัดเดียว` · งาน UI ใช้ wireframe (ภาพเดียวกับที่ใช้ใน grill ได้) · งาน BE ใช้ตารางข้อมูลก่อน / หลัง ·
+  ท้ายบอร์ด: จำนวน user stories / นอกขอบเขต + ลิงก์ `spec.md`.
+- สรุป spec ให้ user (ไทย, caveman) พร้อมลิงก์บอร์ด แล้วรอ confirm ก่อนไปขั้นต่อไป.
 
-### 2c. Tickets — `mattpocock-skills:to-tickets` → **แสดงเป็นตาราง**
+### 2c. Tickets — `mattpocock-skills:to-tickets` → **แผนที่ ticket + ตาราง**
 ต่อจาก spec โหลด `to-tickets` แบบเดียวกับ 2b (Glob `.../skills/engineering/to-tickets/SKILL.md`
 → Read → ทำตาม; skill นี้ก็ `disable-model-invocation`). แตกงานเป็น tracer-bullet vertical slice
 พร้อม blocking edges ตาม rule ของ skill นั้น (wide refactor = expand–contract).
@@ -190,6 +227,9 @@ Grill จบ → โหลด `to-spec` ด้วยการอ่านไฟ�
 | 1 | ... | — | ... | BE/FE/DB | ~30 นาที |
 | 2 | ... | 1 | ... | FE | ~1 ชม. |
 
+- **REQUIRED: `tickets.html`** (Visual pages) — block ticket-map ของ kit: คอลัมน์ "เริ่มได้เลย" / "รอ #n" ตาม blocking edges,
+  การ์ดละ ticket (เลข · ชื่อ · ส่งมอบอะไรบรรทัดเดียว · layer chip · ประเมิน), ลูกศร = blocked by, เวลารวมท้ายบอร์ด.
+  ความคืบหน้าระหว่าง build ดูที่ Ticket Cockpit (อ่าน `state.md`) — ไม่ต้องสร้าง tickets.html ใหม่ทุก ticket.
 - ถาม: granularity พอดีไหม / blocking edges ถูกไหม / ควรรวมหรือแตกอีกไหม → iterate จนอนุมัติ
 - อนุมัติแล้วค่อย publish: ไม่มี tracker → ไฟล์ละ ticket ที่
   `.scratch/<feature-slug>/issues/<NN>-<slug>.md` เรียงตาม dependency
@@ -250,8 +290,8 @@ outside the task = say so in one line.
 - node ที่แก้ = accent (coral), node ที่กระทบแต่ไม่แก้ = ปกติ + label ความเสี่ยง. ≤ 9 node ต่อภาพ.
 - type + content ถูกกำหนดจาก step นี้แล้ว → ข้าม pause "confirm before drawing" ของ
   diagram-design: บอก type หนึ่งบรรทัดแล้ววาดเลย. style-guide gate ครั้งแรก → แนะนำ (e) keep default.
-- เก็บไฟล์ที่ `.scratch/<feature-slug>/diagrams/impact-<n>.html` แล้วแสดงให้ user เห็น:
-  มี `SendUserFile` → ส่ง `display: "render"`; ไม่มี → บอก path ให้เปิดใน browser.
+- เก็บไฟล์ที่ `.scratch/<feature-slug>/diagrams/impact-<n>.html` แล้ววาง `<svg>` เดียวกันใน `confirm.html` (ด้านล่าง)
+  หรือลิงก์จาก confirm.html — ไม่ต้องส่งแยก.
 - ไม่ได้ติดตั้ง diagram-design → บอกหนึ่งบรรทัด แล้ววาด Mermaid code block ใน chat แทน.
 - **ข้อความไทยในภาพ:** Geist ไม่มีตัวไทย → เพิ่ม `Noto Sans Thai` ใน Google Fonts link และในทุก
   font stack (`'Geist','Noto Sans Thai',sans-serif`, `'Geist Mono','Noto Sans Thai',monospace`).
@@ -284,8 +324,8 @@ outside the task = say so in one line.
 10. **mutation check** — ทุกกติกา: ปิดชั่วคราวแล้ว test ของกติกานั้นต้องแดง (ทำตอน step 4).
 11. **ช่องว่าง** — ข้อมูล dev ไม่พอให้ทดสอบ → เสนอ seed script ให้ user รัน ไม่ทิ้งเงียบ.
 
-ผลลัพธ์: `.scratch/<feature-slug>/test-matrix.html` (CSS เดียวกับ impact) คอลัมน์ กติกา · ทางเข้า · สถานะข้อมูล · FE ·
-BE list · BE save · เคส · ครอบด้วย (unit / SQL dev / จอ / ช่องว่าง) → ส่ง `SendUserFile` render + สรุปในแชตเป็นจำนวนต่อเลนส์
+ผลลัพธ์: อยู่ใน `confirm.html` (ด้านล่าง) — heatmap เลนส์ × ครอบด้วย (unit / SQL dev / จอ / ช่องว่าง, ช่องว่างสีเหลือง) +
+ตารางเต็มใน `<details>` คอลัมน์ กติกา · ทางเข้า · สถานะข้อมูล · FE · BE list · BE save · เคส · ครอบด้วย. แชตสรุปจำนวนต่อเลนส์
 และรายการช่องว่าง พร้อมบอกว่าอะไรทดสอบยากหรือไม่ได้และเพราะอะไร. ทางลัด: quick-fix lane หรือ "1 ticket, ไม่แตก"
 ที่ไม่กระทบที่อื่น → matrix ย่อในแชต (เลนส์ 1–4).
 
@@ -302,14 +342,19 @@ skill นี้ตั้ง `disable-model-invocation` → อ่าน `SKILL.m
 - ไล่ pattern ที่จะลอกด้วยกติกา step 5 (ช่องโหว่, N+1, copy-paste ครั้งที่ 3, Sonar, ชื่อที่ชวนเข้าใจผิด).
 - เจอวิธีที่ดีกว่าหรือเหมาะกว่าเดิม → ถามเป็น block 1A/1B: ตัวเลือก "ตามแบบเดิม" + วิธีที่ดีกว่า 1–2 แบบ ★ ตัวแนะนำ
   แต่ละตัวมีโค้ดตัวอย่างสั้น ๆ หรือ `diff` ของจุดที่ต่าง, ✅ ข้อดี, ⚠️ ข้อเสีย (รวมไฟล์ / ทีมที่กระทบ).
-- ทำ HTML report ของ skill ตามเดิม (โครงสร้างตอนนี้ vs วิธีที่เสนอ ให้เห็นภาพ) เก็บ
-  `.scratch/<feature-slug>/architecture.html` → `SendUserFile` (`display: "render"`) ก่อนถาม block;
+- ภาพโครงสร้างตอนนี้ vs วิธีที่เสนอ (HTML report ของ skill) เป็น section หนึ่งใน `confirm.html` แทนไฟล์แยก;
   ข้ามแค่รอบ grill ยาวของ skill — การเลือกทำผ่าน block ในแชต.
 - ไม่เจออะไรที่คุ้มเปลี่ยน → หนึ่งบรรทัด "ตรวจวิธีเขียนแล้ว: ตามแบบเดิม เพราะ …".
 - คำตอบลง `state.md` → Decisions; step 5 เขียนตามที่ user เลือก. ทางลัด: quick-fix lane → ข้ามได้ บอกหนึ่งบรรทัด.
 
+**REQUIRED: `confirm.html` — บอร์ด confirm หน้าเดียว** (Visual pages, block confirm-board ของ kit): chips (แก้กี่ไฟล์ แยก
+BE / FE / test · ไม่แตะแต่กระทบ · จำนวนเคส · ช่องว่าง) → blast radius (การ์ดที่แก้ขอบส้ม · การ์ดที่กระทบ + ความเสี่ยง) →
+test matrix (heatmap + ตารางเต็มใน `<details>`) → impact diagram → วิธีเขียนที่เลือก / ที่ต้องเลือก → "พิมพ์ ok ในแชต".
+ส่งไฟล์เดียวนี้ (render) แทน impact / test-matrix / architecture ที่เคยแยก 3 ไฟล์.
+
 Then summarize the locked plan (code + test case matrix + chosen way of writing + impact diagram) in one tight block
-and wait for an "ok"/confirm — the user approves the impact and the matrix together. No code before this gate.
+with the confirm.html link, and wait for an "ok"/confirm — the user approves the impact and the matrix together. No code
+before this gate.
 
 ### 3b. Decision changed after the confirm gate
 User เปลี่ยนการตัดสินใจหรือเพิ่ม scope หลัง confirm (เช่น "ต้อง 403 ไม่ใช่ 400", "เช็คทุก action
@@ -359,6 +404,10 @@ path and this skill forbids it.
   NOT run a Sonar scan; the rules are the point, the scanner is not. Report both verdicts
   to the user in one short block. Option FE=BE on (step 3) → the spec pass also checks
   every FE rule has its BE rule and message, field by field.
+  **REQUIRED: `review-<NN>.html` ต่อ ticket** (Visual pages, block scorecard ของ kit): acceptance criteria ของ ticket →
+  พิสูจน์ด้วยอะไร (ชื่อ test / SQL dev / จอ, ✗ ถ้ายังไม่มี) · test แดง → เขียว (จำนวนจริง) · mutation ต่อกติกา ·
+  quality (complexity สูงสุด, nesting, ponytail-review findings). diff ไม่ใส่ในหน้า — เปิด diff pane ให้ user
+  (`mcp__ccd_view__show_pane`) ตอนส่งให้ review. แชต: verdict หนึ่งบรรทัด + ลิงก์ + ขอ review ก่อน commit.
   **Deleting a line that looks redundant:** in event-driven code (`patchValue` / `setValue` that fire
   `valueChanges`, subscriptions, cached lookups) the second call often exists for its *order*, not its value.
   Trace what fires and in which order before and after the deletion, and write that trace in the self-review.
@@ -525,6 +574,10 @@ remaining tasks.
   "1 ticket + zero impact" ที่ใช้ flow ข้อความบรรทัดเดียว.
 - Ask a grill question with choices but no example of each choice's result (sample data /
   flow / mockup / diagram), or outside the 1A/1B format (`AskUserQuestion` preview, widget).
+- Show a UI choice as an ASCII mockup when the grill page's `mock` / `mockTable` example can draw it.
+- End a step that has a visual page (Visual pages table) with chat text only, write page CSS by hand instead of
+  copying `assets/visual-kit.html`, or let the page replace the chat summary and question.
+- Put a mockup on screen with invented text or widths when the real screen text, DB value or `col-md-n` is known.
 - Run a grill round with choices as chat blocks while `SendUserFile` works, or hand-write its HTML instead of
   filling `ROUND` in `assets/grill-round.html` (step 2).
 - Skip the two-stage self-review, or run quality before spec passes.
