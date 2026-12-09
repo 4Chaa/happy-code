@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "files": [
+          ".scratch/happy-code-plugins/diagrams/weakness-plugins.html"
+        ],
+        "createdAt": "2026-12-01T04:20:09.333Z",
+        "reason": "diagram-design style-guide default fonts; happy-code SKILL.md step 3 says keep default skin for diagrams"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "files": [
+          ".scratch/happy-code-plugins/diagrams/weakness-plugins.html"
+        ],
+        "createdAt": "2026-12-01T04:20:09.664Z",
+        "reason": "diagram-design style-guide default fonts; happy-code SKILL.md step 3 says keep default skin for diagrams"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          ".scratch/happy-code-plugins/diagrams/weakness-plugins.html"
+        ],
+        "createdAt": "2026-12-01T04:20:09.991Z",
+        "reason": "diagram-design style-guide default fonts; happy-code SKILL.md step 3 says keep default skin for diagrams"
+      }
+    ]
+  }
+}
