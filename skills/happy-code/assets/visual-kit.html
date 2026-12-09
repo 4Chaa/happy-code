@@ -40,7 +40,8 @@
   .chip.warn { background: var(--warn-tint); color: var(--warn); }
   .chip.hot { background: var(--accent-tint); color: var(--accent); }
   .ok { color: var(--ok); } .x { color: var(--accent); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* สัดส่วนคอลัมน์ใส่เป็น style="--cols:1.1fr .9fr" — ใส่ grid-template-columns ตรง ๆ แล้วจอแคบจะไม่ยุบ */
+  .two { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 12px; }
   .note { font: italic 15px var(--serif); color: var(--muted); }
   .chat { background: var(--well); border-radius: 6px; padding: 12px; font-size: 13px; color: var(--muted); }
   .chat b { color: var(--ink); }
@@ -71,7 +72,7 @@
   .tree { font: 11.5px/1.7 var(--mono); background: #fafbfc; border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; white-space: pre; overflow-x: auto; color: var(--muted); }
   .tree .bad { color: var(--accent); }
   /* การ์ด ticket / blast radius */
-  .tk { border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; background: #fff; font-size: 12px; }
+  .tk { border: 1px solid var(--rule); border-radius: 6px; padding: 8px 10px; background: #fff; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
   .tk.changed { border-color: var(--accent); }
   .tk .n { font: 600 11px var(--mono); color: var(--accent); }
   .tk .n.risk { color: var(--warn); }
@@ -83,6 +84,8 @@
   .heat td:first-child { text-align: left; font-family: var(--sans); }
   .h0 { background: #fafbfc; color: var(--soft); } .h1 { background: #e9f3ec; } .h2 { background: #cfe6d7; } .h3 { background: #a9d2b6; }
   .hx { background: var(--warn-tint); color: var(--warn); }
+  /* diagram SVG: <div class="scroll"><svg style="min-width:<ความกว้าง viewBox>px"> ให้ตัวอักษรไม่หดที่จอแคบ */
+  .scroll { overflow-x: auto; }
   details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
   @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
 </style>
@@ -179,10 +182,10 @@ dev: 38 ใบไม่ขึ้น · 11 ใบขึ้นเกิน</div>
   <p class="kit">KIT · confirm-board (3B) · confirm.html · chips + blast radius + test matrix + วิธีเขียน · impact diagram (diagram-design) วาง &lt;svg&gt; ต่อท้ายหรือลิงก์</p>
   <div class="card">
     <p><span class="chip hot">แก้ 9 ไฟล์</span> <span class="chip">BE 5</span> <span class="chip">FE 3</span> <span class="chip">test 2</span> <span class="chip warn">ไม่แตะแต่กระทบ 2</span> <span class="chip ok">เคส 31 · ช่องว่าง 2</span></p>
-    <div class="two" style="margin-top:10px;grid-template-columns:1.1fr .9fr">
+    <div class="two" style="margin-top:10px;--cols:1.1fr .9fr">
       <div>
         <div class="cap">blast radius</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px">
           <div class="tk changed"><span class="n">แก้</span><div class="t">EnEnrollmentRelation</div><span class="mono">bool? → รหัส</span></div>
           <div class="tk changed"><span class="n">แก้</span><div class="t">DmlStudentService · ENDT07</div><span class="mono">ส่งรหัสตรง</span></div>
           <div class="tk"><span class="n risk">กระทบ</span><div class="t">report ENRF02 / ISRP05</div><span class="mono">error · user สั่งไม่แตะ</span></div>
@@ -210,7 +213,7 @@ dev: 38 ใบไม่ขึ้น · 11 ใบขึ้นเกิน</div>
   <!-- ===================== review-<NN>.html ===================== -->
   <p class="kit">KIT · scorecard (4B) · review-&lt;NN&gt;.html · ต่อ ticket · diff ดูใน diff pane</p>
   <div class="card">
-    <div class="two" style="grid-template-columns:1.2fr 1fr">
+    <div class="two" style="--cols:1.2fr 1fr">
       <table class="t">
         <tr><th>acceptance criteria (spec)</th><th>พิสูจน์ด้วย</th></tr>
         <tr><td>รายการมาจาก alive_status เป็นรหัส</td><td class="ok">✓ MasterTests</td></tr>

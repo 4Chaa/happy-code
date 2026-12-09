@@ -20,7 +20,7 @@ description: >
 Orchestrated pipeline for one development task, executed **solo — no subagents, no Agent/Task
 dispatch at any step**. This holds even when ultracode is on or a system reminder says to use the Workflow tool:
 the user's own instruction (this skill, their memory) comes first. Announce at start (in Thai):
-"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่างเป็นภาพ และช่องพิมพ์เอง) → spec (บอร์ดก่อน → หลัง) → tickets (แผนที่ ticket) → บอร์ด confirm (impact + test case matrix) → build เอง (ponytail) → self-review spec+quality (scorecard) → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow · ทุกขั้นมีหน้าภาพ"
+"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่างเป็นภาพ และช่องพิมพ์เอง) → spec (บอร์ดก่อน → หลัง) → tickets (แผนที่ ticket) → คำถามขั้น 3 (หน้า grill) → บอร์ด confirm (impact + test case matrix) → build เอง (ponytail) → self-review spec+quality (scorecard) → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow · ทุกขั้นมีหน้าภาพ"
 
 This skill chains existing skills — invoke them, don't reinvent them:
 `mattpocock-skills:grill-with-docs` → `mattpocock-skills:to-spec`
@@ -69,7 +69,8 @@ Branch: <branch> จาก <base>
 | 2 grill | `grill-round-<n>.html` | template `assets/grill-round.html` · ตัวเลือกที่ต่างกันที่จอ → ตัวอย่าง `mock` / `mockTable` |
 | 2b spec | `spec-board.html` | spec-board: ตอนนี้ → หลังทำ ต่อการเปลี่ยนแปลง · งาน BE ใช้ตารางข้อมูลก่อน / หลัง |
 | 2c tickets | `tickets.html` | ticket-map: คอลัมน์ตามลำดับที่ต้องรอ + ลูกศร blocked by · ความคืบหน้าดูที่ Ticket Cockpit |
-| 3 confirm | `confirm.html` | confirm-board: chips + blast radius + test matrix + วิธีเขียนที่เลือก (+ impact diagram) |
+| 3 คำถาม | `grill-round-<n>.html` | template grill เดียวกับขั้น 2: วิธีเขียน · FE=BE · โค้ดทีมอื่น · ทางเลือกของ impact — ตอบก่อนทำบอร์ด |
+| 3 confirm | `confirm.html` | confirm-board: chips + blast radius + test matrix + วิธีเขียนที่เลือกแล้ว (+ impact diagram) — ไม่มีคำถามค้าง |
 | 4 review ต่อ ticket | `review-<NN>.html` | scorecard: criteria → พิสูจน์ด้วยอะไร · แดง → เขียว · mutation · quality · diff ดูใน diff pane |
 
 - **สร้างจาก kit เท่านั้น:** copy `assets/visual-kit.html` (โฟลเดอร์ `Base directory for this skill`) → เก็บ `<style>` ทั้งก้อน ·
@@ -78,6 +79,8 @@ Branch: <branch> จาก <base>
 - **ข้อมูลจริง:** ข้อความบนจอ / ค่าใน DB / `file:line` จริง · ตัวเลขที่ยังไม่ได้วัดเขียนว่า "ประมาณ" หรือ "ตัวอย่าง".
 - **ความสมจริง:** ก่อน build = wireframe (`.scr` / `.g` / `.fld`, 12 คอลัมน์เหมือน `col-md-n`) · หลัง build ภาพที่โชว์จอ
   = screenshot จริงจาก Playwright วางข้างไฟล์ (`.shot` + `.mark`). กรอบส้ม `.hl` เฉพาะจุดที่เปลี่ยนหรือผิด ไม่เกิน 2–3 จุดต่อภาพ.
+- **จอแคบ:** สัดส่วนคอลัมน์ของ `.two` ใส่เป็น `style="--cols:1.1fr .9fr"` (ไม่ใช่ `grid-template-columns` ตรง ๆ ซึ่งทำให้ไม่ยุบที่ 900px) ·
+  diagram SVG ห่อด้วย `<div class="scroll">` และใส่ `min-width` เท่าความกว้าง viewBox ให้ตัวอักษรไม่หดต่ำกว่า 10px.
 - **ตรวจก่อนส่ง:** render ครั้งเดียวที่กว้าง ~1280px และ ~500px: ไม่ล้นแนวนอน ตัวอักษร ≥ 11px ไม่มีหมุด / ป้ายทับ label
   → ส่งด้วย `SendUserFile` (`display: "render"`). ไม่มี `SendUserFile` → บอก path ให้เปิดเอง.
 - **แชตยังเป็นตัวหลักของการตัดสินใจ:** บรรทัดแรก + ลิงก์หน้าภาพ + ตารางสรุปสั้น + ค่าแนะนำ / คำถามปิดท้าย เหมือนเดิม.
@@ -266,8 +269,8 @@ radius with grep/Glob yourself, don't guess. Cover both:
   event จนจบ command นอกสุด), audit ได้ user / program ของใคร. อ่าน pipeline behaviour จริงก่อน แล้วยกขึ้นตั้งแต่ grill
   ตอนเลือก design — ไม่ใช่รอ user ทัก.
 
-**โค้ดของทีม/module อื่น** (เช่นงาน EN ต้องแตะ service ของ FN): ห้ามแก้เองโดยไม่ถาม. ถามด้วย
-block 1A/1B ก่อน build ว่าจะ (ก) ทำแค่ฝั่งตัวเอง + เขียนส่งต่อ (README/diagram: ฝั่งเราเตรียมอะไรไว้แล้ว
+**โค้ดของทีม/module อื่น** (เช่นงาน EN ต้องแตะ service ของ FN): ห้ามแก้เองโดยไม่ถาม. ถามในรอบคำถามของขั้น 3
+(ด้านล่าง) ก่อน build ว่าจะ (ก) ทำแค่ฝั่งตัวเอง + เขียนส่งต่อ (README/diagram: ฝั่งเราเตรียมอะไรไว้แล้ว
 ทีมนั้นต้องแก้อะไร ที่ไหน) หรือ (ข) แก้ข้ามทีมในงานนี้. ไม่รู้ว่าใครเป็นเจ้าของ → ถือว่าเป็นของทีมอื่น.
 ถ้าเปลี่ยนการเรียกข้ามทีมเป็น event: ฝั่งที่ประกาศ event เป็นเจ้าของ contract ของ event; ฝั่งเรา
 เพิ่มได้แค่ตัวรับ และของเดิมที่ทีมนั้นยังเรียกให้ใช้ `[Obsolete]` ชี้ทางใหม่แทนการลบ/เปลี่ยนชื่อ.
@@ -330,7 +333,8 @@ outside the task = say so in one line.
 ที่ไม่กระทบที่อื่น → matrix ย่อในแชต (เลนส์ 1–4).
 
 **Option FE=BE — ถามครั้งเดียวต่อ run, เฉพาะงานที่มี validation ทั้ง FE และ BE** (บางโปรเจคไม่ใช้):
-ถามด้วย block "ให้ FE กับ BE ตรวจ field เดียวกันด้วยข้อความเดียวกันไหม?" — **on**: BE ครอบทุก rule ที่ FE
+ถามในรอบคำถามของขั้น 3 "ให้ FE กับ BE ตรวจ field เดียวกันด้วยข้อความเดียวกันไหม?" (ตัวอย่างของ on = ตารางข้อความจริงของ
+FE ใต้ช่องกับ BE toast) — **on**: BE ครอบทุก rule ที่ FE
 บังคับ (required, รูปแบบ, ขนาด) ใช้ข้อความตาม convention ของระบบ (เช่น ใต้ช่อง = ข้อความสั้น, toast = ระบุชื่อช่อง)
 และทดสอบ error path ของจอจริง (interceptor ที่ toast แล้วกลืน error ทำให้ error callback ไม่ทำงาน);
 **off**: ข้าม. บันทึกที่ `state.md` → Options แล้วใช้ทั้ง run.
@@ -340,16 +344,21 @@ skill นี้ตั้ง `disable-model-invocation` → อ่าน `SKILL.m
 ก่อน แล้วค่อย Glob ใน cache) แล้วทำตาม แต่จำกัดขอบเขต:
 - ตรวจเฉพาะโค้ดใน blast radius ที่งานนี้จะแตะ ไม่ scan ทั้ง repo; ใช้ศัพท์ของ skill (shallow / deep module, seam).
 - ไล่ pattern ที่จะลอกด้วยกติกา step 5 (ช่องโหว่, N+1, copy-paste ครั้งที่ 3, Sonar, ชื่อที่ชวนเข้าใจผิด).
-- เจอวิธีที่ดีกว่าหรือเหมาะกว่าเดิม → ถามเป็น block 1A/1B: ตัวเลือก "ตามแบบเดิม" + วิธีที่ดีกว่า 1–2 แบบ ★ ตัวแนะนำ
-  แต่ละตัวมีโค้ดตัวอย่างสั้น ๆ หรือ `diff` ของจุดที่ต่าง, ✅ ข้อดี, ⚠️ ข้อเสีย (รวมไฟล์ / ทีมที่กระทบ).
-- ภาพโครงสร้างตอนนี้ vs วิธีที่เสนอ (HTML report ของ skill) เป็น section หนึ่งใน `confirm.html` แทนไฟล์แยก;
-  ข้ามแค่รอบ grill ยาวของ skill — การเลือกทำผ่าน block ในแชต.
+- เจอวิธีที่ดีกว่าหรือเหมาะกว่าเดิม → เป็นข้อหนึ่งในรอบคำถามของขั้น 3: ตัวเลือก "ตามแบบเดิม" + วิธีที่ดีกว่า 1–2 แบบ ★ ตัวแนะนำ
+  แต่ละตัวมีตัวอย่าง `diff` / `code` ของจุดที่ต่าง (+ `mock` ถ้าต่างที่จอ), ข้อดี, ข้อเสีย (รวมไฟล์ / ทีมที่กระทบ).
+- ภาพเทียบตอนนี้ vs วิธีที่เสนอ = ตัวอย่างใต้ตัวเลือกในหน้าคำถาม แทน HTML report ของ skill · ข้ามรอบ grill ยาวของ skill.
 - ไม่เจออะไรที่คุ้มเปลี่ยน → หนึ่งบรรทัด "ตรวจวิธีเขียนแล้ว: ตามแบบเดิม เพราะ …".
 - คำตอบลง `state.md` → Decisions; step 5 เขียนตามที่ user เลือก. ทางลัด: quick-fix lane → ข้ามได้ บอกหนึ่งบรรทัด.
 
+**REQUIRED: คำถามก่อน บอร์ดทีหลัง.** ทุกเรื่องที่ขั้น 3 ต้องให้ user เลือก (วิธีเขียน, FE=BE, โค้ดทีมอื่น, ทางเลือกของ impact)
+รวมเป็นรอบเดียว → `grill-round-<n>.html` จาก template เดียวกับขั้น 2 (ต่อเลขรอบจากขั้น 2) · แชตมีตารางสรุป + ค่าแนะนำ.
+user ตอบแล้วค่อยทำ test matrix และ `confirm.html` ตามคำตอบ — เคสที่มีเฉพาะบางตัวเลือกจะได้ไม่ค้างอยู่บนบอร์ด.
+มีเรื่องให้เลือกข้อเดียว → block ในแชตแทนหน้าคำถาม · ไม่มีเลย → ข้ามไปบอร์ด.
+
 **REQUIRED: `confirm.html` — บอร์ด confirm หน้าเดียว** (Visual pages, block confirm-board ของ kit): chips (แก้กี่ไฟล์ แยก
 BE / FE / test · ไม่แตะแต่กระทบ · จำนวนเคส · ช่องว่าง) → blast radius (การ์ดที่แก้ขอบส้ม · การ์ดที่กระทบ + ความเสี่ยง) →
-test matrix (heatmap + ตารางเต็มใน `<details>`) → impact diagram → วิธีเขียนที่เลือก / ที่ต้องเลือก → "พิมพ์ ok ในแชต".
+test matrix (heatmap + ตารางเต็มใน `<details>`) → impact diagram → วิธีเขียนที่เลือกแล้ว (รหัสที่ตอบ + diff สั้น) → "พิมพ์ ok ในแชต".
+บอร์ดไม่มีคำถามค้าง: ถ้าทำบอร์ดแล้วเจอเรื่องใหม่ให้เลือก → ถามก่อน แล้วทำบอร์ดใหม่.
 ส่งไฟล์เดียวนี้ (render) แทน impact / test-matrix / architecture ที่เคยแยก 3 ไฟล์.
 
 Then summarize the locked plan (code + test case matrix + chosen way of writing + impact diagram) in one tight block
@@ -578,6 +587,8 @@ remaining tasks.
 - End a step that has a visual page (Visual pages table) with chat text only, write page CSS by hand instead of
   copying `assets/visual-kit.html`, or let the page replace the chat summary and question.
 - Put a mockup on screen with invented text or widths when the real screen text, DB value or `col-md-n` is known.
+- Put open choices on `confirm.html`, or build the board before step 3's question round is answered: the matrix depends
+  on the answers.
 - Run a grill round with choices as chat blocks while `SendUserFile` works, or hand-write its HTML instead of
   filling `ROUND` in `assets/grill-round.html` (step 2).
 - Skip the two-stage self-review, or run quality before spec passes.
