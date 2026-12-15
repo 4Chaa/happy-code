@@ -1,6 +1,6 @@
 ---
 name: happy-screen-test
-description: "เล่น manual UI test plan บน Chrome ที่มองเห็นได้ด้วย Playwright — ทุกเคสขึ้นกล่องบนจอบอกเรื่อง ขั้นตอน ผลที่ถูกต้อง และข้อมูลต้นทาง (ตาราง CSV / request) ก่อนเล่น แล้วหยุดให้ผู้ทดสอบตรวจข้อความบนจอเองด้วยตาราง ที่ถูกต้อง | ที่ระบบได้ พร้อมปุ่ม ถัดไป / ไม่ถูกต้อง (ส่งหมายเหตุกลับ) / ทำซ้ำ / ย้อน; ตรวจ FE กับ BE ว่าได้ข้อความเดียวกัน และหลาย tab. Use when the user asks to run a test plan on screen, says \"เทสจอ\", \"เล่นจอ\", \"manual test ผ่าน playwright\", \"ให้ดูบนจอด้วย\", \"screen test\", or when happy-code asks to verify UI work on screen."
+description: "เล่น manual UI test plan บน Chrome ที่มองเห็นได้ด้วย agent-browser — ทุกเคสขึ้นกล่องบนจอบอกเรื่อง ขั้นตอน ผลที่ถูกต้อง และข้อมูลต้นทาง (ตาราง CSV / request) ก่อนเล่น แล้วหยุดให้ผู้ทดสอบตรวจข้อความบนจอเองด้วยตาราง ที่ถูกต้อง | ที่ระบบได้ พร้อมปุ่ม ถัดไป / ไม่ถูกต้อง (ส่งหมายเหตุกลับ) / ทำซ้ำ / ย้อน; ตรวจ FE กับ BE ว่าได้ข้อความเดียวกัน และหลาย tab. Use when the user asks to run a test plan on screen, says \"เทสจอ\", \"เล่นจอ\", \"manual test ผ่าน playwright\", \"manual test ผ่าน agent-browser\", \"ให้ดูบนจอด้วย\", \"screen test\", or when happy-code asks to verify UI work on screen."
 ---
 
 # Happy Screen Test
@@ -18,9 +18,11 @@ resolver ไม่ให้เข้า) → `K.devCall` ตามข้อ 0. �
 
 ลำดับ: test plan (สร้างถ้าไม่มี + ตารางสรุปเคสให้อนุมัติ) → เช็ค precondition → เปิด browser → เขียนเคส → เล่น → รายงาน.
 
-Script กลางอยู่ที่ `scripts/` ของ skill นี้ (`browser.js`, `login.js`, `qa.js`, `runner.js`, `recorder.js`,
-`kit.js`, `example-cases.js`). รันผ่าน `run.js` ของ `playwright-skill:playwright-skill` (ให้ NODE_PATH ของ
-playwright) — invoke skill นั้นก่อนเพื่อหา path. รายละเอียด API และกับดักที่เจอจริง: [REFERENCE.md](REFERENCE.md).
+Script กลางอยู่ที่ `scripts/` ของ skill นี้ (`ab.js`, `ab-kit.js`, `cursor.js`, `qa.js`, `runner.js`, `recorder.js`,
+`example-cases.js`). browser คุมด้วย [agent-browser](https://github.com/vercel-labs/agent-browser) — CLI ที่มี daemon
+ถือ Chrome ไว้ระหว่างคำสั่ง; `ab.js` เรียก CLI ทีละคำสั่ง (`--session qa --json`) และมี `page` ตัวกลางให้ `qa.js` /
+`runner.js` / `recorder.js`. รันด้วย `node` ธรรมดา (Node 14 ก็พอ) ไม่ต้องใช้ playwright. รายละเอียด API และกับดัก:
+[REFERENCE.md](REFERENCE.md).
 
 ## 0. Manual test plan — REQUIRED ก่อนเล่นจอ
 ไม่มี test plan = ไม่เล่นจอ.
@@ -57,9 +59,8 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
 
 ## 1. ก่อนเล่น — เช็คให้ครบ แล้วรายงานเป็นรายการ
 1. **Test plan** — อนุมัติแล้วตามข้อ 0.
-2. **Server** — detect dev server (SPA + API) ด้วย `detectDevServers` ของ playwright-skill + ดู port ที่ listen พร้อม
-   process และเวลาเริ่ม (Windows: `Get-NetTCPConnection -State Listen` + `Get-Process`; อย่า grep `netstat` เพราะ
-   dev server มักฟังแค่ `::1`). API ต้องเริ่มหลัง build ล่าสุด และ build ต้องหลัง commit/ไฟล์ที่แก้ล่าสุด.
+2. **Server** — ดู port ที่ dev server (SPA + API) listen พร้อม process และเวลาเริ่ม
+   (Windows: `Get-NetTCPConnection -State Listen` + `Get-Process`; อย่า grep `netstat` เพราะ dev server มักฟังแค่ `::1`). API ต้องเริ่มหลัง build ล่าสุด และ build ต้องหลัง commit/ไฟล์ที่แก้ล่าสุด.
    ทั้ง SPA และ API ต้องตอบจริง (เปิด `APP_URL` ได้) ไม่ใช่แค่มี port.
    เก่ากว่า / ไม่ได้รัน → ให้ user start/restart เอง (process ของ user — ห้าม kill เอง).
 3. **DB** — script ที่งานต้องรัน (`db/*.sql`) ถูกรันแล้วหรือยัง รวมข้อความ / label ที่เคสจะแสดง: query read-only.
@@ -68,18 +69,26 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
    (คณะ, ศูนย์, หน่วยงาน) ครบตามที่เคสต้องใช้ไหม. query read-only แล้วแสดงตาราง `เคส | ต้องมี | บัญชีมี`. ขาด → ให้ user
    แก้ก่อนเปิด browser. เคสที่ต้องสลับสิทธิ์กลางทาง (มี / ไม่มี profile) → เขียนลำดับการสลับไว้ในตารางสรุป.
 5. **ข้อมูลทดสอบ** — id ในไฟล์ยังไม่ถูกใช้ (query). เคสที่เขียน DB จะเพิ่มข้อมูลจริงใน dev → บอก user ก่อน.
-6. **Process ค้าง** — ก่อนรันทุกครั้ง (รวมรันใหม่ด้วย `START=n`) หยุด node ของ skill ที่ยังรันอยู่ (`cases.js`, `login.js`).
+6. **Process ค้าง** — ก่อนรันทุกครั้ง (รวมรันใหม่ด้วย `START=n`) หยุด `cases.js` ที่ยังรันอยู่.
    `TaskStop` หยุดแค่ shell ที่ห่อไว้ ลูก node อาจยังคุม Chrome อยู่ แล้วสองสคริปต์แย่งกันคลิก. คำสั่งอยู่ใน REFERENCE.md.
-   ห้ามแตะ `browser.js` และ node ของ user.
-7. **Work dir** — `QA_DIR=<scratchpad>/screen-test` (มี `profile/ downloads/ shots/`). ไม่ใช่ใน repo.
+   Chrome อยู่ใน daemon ของ agent-browser (ไม่ใช่ node) — ไม่ต้องปิดระหว่างรันใหม่. ห้ามแตะ node ของ user.
+7. **Work dir** — `QA_DIR=<scratchpad>/screen-test` (มี `profile/ shots/`). ไม่ใช่ใน repo.
+8. **agent-browser** — ใช้ binary native: Windows ติดตั้งลง `QA_DIR` ด้วย
+   `npm install --no-save --prefix "$QA_DIR/tools" @agent-browser/cli-win32-x64-msvc` แล้วตั้ง
+   `AB_EXE=$QA_DIR/tools/node_modules/@agent-browser/cli-win32-x64-msvc/bin/agent-browser.exe`
+   (ตัว npm `agent-browser` ต้องการ Node ≥ 22 และเป็น `.cmd` ที่ `execFileSync` เรียกไม่ได้; macOS / Linux: `brew install agent-browser`).
+   ใช้ Chrome ที่ติดตั้งในเครื่อง (`CHROME`, default `C:/Program Files/Google/Chrome/Application/chrome.exe`) —
+   ไม่ต้อง `agent-browser install`. เช็ค `"$AB_EXE" --version` ก่อน.
 
 ## 2. เปิด browser — user login เอง
-1. รัน `browser.js` แบบ background (นอก sandbox; channel `chrome`) ด้วย `APP_URL`, `QA_DIR`.
-2. รอ `BROWSER READY` แล้วรัน `login.js` (`READY_SELECTOR` = element ที่มีเฉพาะหลัง login). หา selector จาก
-   layout จริงของ SPA (เช่น component ใน `shell/`) แล้วลองกับหน้าจริงก่อน — selector ผิดทำให้ค้าง `LOGIN NEEDED`
-   ตลอดทั้งที่ login แล้ว. `LOGIN NEEDED` → บอก user ให้ login ใน Chrome นั้น. **ห้ามกรอกรหัสผ่านเอง.**
-   user บอกว่า login แล้วแต่ `login.js` ยังไม่จบ → หยุด `login.js` แล้วเล่นต่อได้เลย.
-3. session หมด / browser ถูกปิดระหว่างทาง → เปิดใหม่ + `login.js` แล้วรันต่อจากเคสที่ค้าง (`START=n`).
+browser เปิดใน `cases.js` เอง ไม่มี process แยก:
+1. `K.launch(APP_URL)` — Chrome ที่มองเห็นได้ (นอก sandbox), profile ใน `$QA_DIR/profile` (login อยู่ข้ามรอบ),
+   ขนาดหน้าต่างตายตัว (`QA_WINDOW`), เมาส์เลื่อนแบบคน (`--input-mode human`) + จุดแดง (`cursor.js`).
+   ก่อน launch ถ้า session `qa` เปิดค้างจากรอบที่ flag ต่างกัน → `"$AB_EXE" --session qa close` (flag เปิดครั้งแรกติดไปกับ session).
+2. `K.login(readyJs)` — `readyJs` = JS ที่จริงเฉพาะหลัง login (เช่น `'!!document.querySelector("app-sidebar")'`).
+   หาจาก layout จริงของ SPA (component ใน `shell/`) แล้วลองกับหน้าจริงก่อน — ผิดแล้วค้าง `LOGIN NEEDED` ทั้งที่ login แล้ว.
+   `LOGIN NEEDED` → บอก user ให้ login ใน Chrome นั้น. **ห้ามกรอกรหัสผ่านเอง.**
+3. session หมด / browser ถูกปิดระหว่างทาง → รัน `cases.js` ใหม่ด้วย `START=n` (launch เปิด Chrome ให้เอง).
 
 ## 3. เขียนเคส — หนึ่ง function ต่อหนึ่งเคสใน test plan
 คัดลอก `example-cases.js` ไป `$QA_DIR/cases.js`. ทุกเคส:
@@ -90,19 +99,22 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
    ทุกขั้นที่เปิด record ระบุเลข record เสมอ; ใช้คนละใบกับเคสก่อน → บอกตรง ๆ (เช่น "เปิด RQ015/690011 — ใบร่างเดิม
    ไม่ใช่ใบที่เพิ่งสร้าง") ไม่งั้นผู้ทดสอบตีตกเพราะคิดว่าเปิดผิดใบ. ขั้นที่ฝืนผ่าน `K.devCall` เขียนว่า "(script ฝืนผ่าน window.ng)".
 3. `Q.doing(...)` แล้วเล่นจอด้วย `K.click` / `K.type` / `K.pick` / `K.pickTypeahead` / `K.checkRow` / `K.searchRow`
-   (เมาส์จริง ไม่ใช่ `locator.click()` ตรง). `HUMAN_PACE=0` เร็วขึ้นตอนรันซ้ำ, `2` ช้าลงตอนสาธิต.
+   (เมาส์จริง ไม่ใช่คลิกผ่าน DOM ใน `K.evaluate`). selector เป็น CSS string; element ที่ต้องหาด้วยข้อความ → `K.byText(sel, text)`
+   หรือ `K.mark(find)` (ติด `data-qa-t` แล้วคืน selector ให้ `K.click`). `HUMAN_PACE=0` เร็วขึ้นตอนรันซ้ำ, `2` ช้าลงตอนสาธิต.
    **รอ response ไม่ใช่รอเวลา** — ขั้นที่ยิง request แล้วจอเปลี่ยนตามผล (เลือก dropdown ที่โหลดของต่อ, เปิด record)
-   ใช้ `K.pickAndWait(page, name, text, /url/)` หรือ `page.waitForResponse` ก่อนอ่านผล. call แรกหลัง restart API ช้าเป็นวินาที;
-   รอเวลาตายตัวแล้วอ่าน = เห็นของเก่าแล้วตีว่าระบบผิด. อ่าน state ของ component ผ่าน `K.component(page, selector)` (รอ element ก่อน).
-   control ที่จอเปิดให้แก้ทีหลัง (radio ของผู้อนุมัติเปิดหลังปุ่ม workflow โหลด) → helper เปิด record รอ response นั้นด้วย.
+   ใช้ `K.pickAndWait(name, text, 'api/<path>')` หรือ `K.waitFn(js)` / `K.calls(filter)` ก่อนอ่านผล. call แรกหลัง restart API ช้าเป็นวินาที;
+   รอเวลาตายตัวแล้วอ่าน = เห็นของเก่าแล้วตีว่าระบบผิด. อ่าน state ของ component ผ่าน `K.ngState(host, 'c => c.x')`
+   (รอ element ก่อนด้วย `K.waitFn`). control ที่จอเปิดให้แก้ทีหลัง (radio ของผู้อนุมัติเปิดหลังปุ่ม workflow โหลด)
+   → helper เปิด record รอ response นั้นด้วย.
    **ลอง helper ใหม่กับจอจริงก่อนผู้ทดสอบเห็น** — helper ที่เขียนจากการอ่านโค้ด (เปิด record, เลือก radio / typeahead, กางแถว,
-   เงื่อนไข `waitFor`) รันแบบ read-only หนึ่งครั้งบน Chrome เดิม (script สั้นที่ `K.attach()` แล้วพิมพ์ค่าที่จอแสดง) ก่อนใส่ในเคส.
+   เงื่อนไข `waitFor`) รันแบบ read-only หนึ่งครั้งบน Chrome เดิม (`node -e "const K=require('<scripts>/ab-kit'); ..."`
+   ใช้ session `qa` เดียวกัน, หรือ `"$AB_EXE" --session qa snapshot -i`) ก่อนใส่ในเคส.
    หลังเลือกค่า ให้ helper ตรวจว่าช่องมีค่าจริง ไม่ใช่เชื่อว่าคลิกแล้วติด. run ที่พังเพราะ helper = ผู้ทดสอบเสียรอบ + รันใหม่.
    แก้ `cases.js` ด้วย Edit tool — heredoc + python กลืน `\b` / `\s` ใน regex โดย `node --check` ไม่เตือน.
 4. `Q.verdict(page, tc, [Q.check(เรื่อง, ที่ถูกต้อง, ที่ระบบได้, ok)], source)`.
    **หยุดเฉพาะจุดที่มีข้อความให้คนดู** (toast, ข้อความใต้ช่อง, ข้อความใน grid, การ์ด progress).
    ข้อมูลล้วนตรวจใน script แล้วใส่ผลลงตารางเดียวกัน. toast ใส่ทั้งข้อความและสี (`K.toastKind`).
-   **check อ่านสิ่งที่จอแสดง** — ช่อง dropdown อ่านด้วย `K.selected(page, name)`, grid ด้วย `K.gridRows` / `K.column`.
+   **check อ่านสิ่งที่จอแสดง** — ช่อง dropdown อ่านด้วย `K.selected(name)`, grid ด้วย `K.gridRows` / `K.column`.
    ค่าในฟอร์ม (`getRawValue()`) มีค่าได้ทั้งที่ dropdown ว่าง (list ไม่มีค่านั้น) → check ผ่านทั้งที่จอผิด.
    ใช้ state ของ component เฉพาะข้อมูลที่จอไม่แสดง (id ภายใน, รหัสหลังชื่อ).
    ตารางมีข้อไม่ผ่านแล้วผู้ทดสอบกด ถัดไป → ต้องกดสองครั้ง และ log พิมพ์ `USER OVERRIDE` (ข้อ 4).
@@ -112,13 +124,15 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
 - **เคสที่ทำซ้ำไม่ได้** — เคสที่ต่อจากสถานะที่ขั้นก่อนเปลี่ยนไปแล้ว (ผู้ทดสอบกดเอง, resume หลัง script พัง) → อ่านสถานะจริง
   ก่อนเล่นแล้วข้ามขั้นที่ทำไปแล้ว; ทำไม่ได้ → `Q.verdict(page, tc, checks, source, { once: true })` ซ่อน ทำซ้ำ.
 - **FE = BE (option)** — ทำเมื่อ `state.md` ของ happy-code มี `FE=BE: on` หรือ user ขอ; ไม่รู้ → ถามหนึ่งครั้ง.
-  ทุก field ที่ FE validate ให้ยิง API ตรง (`K.trackAuth(page, '/api/<screen>')` + `K.api`) ด้วยค่าที่ผิดแบบเดียวกัน
-  แปล code ที่ BE ตอบเป็นข้อความด้วย `K.errorText(res, lookup)` แล้วเทียบกับข้อความบนจอในตารางเดียวกัน.
-  หนึ่ง request ต่อหนึ่ง field. body ลอกจาก request จริงของ FE (`page.on('request')`) แล้วแก้เฉพาะ field ที่ทดสอบ —
+  ทุก field ที่ FE validate ให้ยิง API ตรง (`K.api(url, { method, headers: K.authHeaders('api/<screen>'), body })`)
+  ด้วยค่าที่ผิดแบบเดียวกัน แปล code ที่ BE ตอบเป็นข้อความด้วย `K.errorText(res, lookup)` แล้วเทียบกับข้อความบนจอในตารางเดียวกัน.
+  ค่าที่จอส่งจริงและที่ BE ตอบ (status + response body) อ่านจาก `K.lastCall('api/<screen>')` — เทียบ FE = BE ได้ทันทีโดยไม่ต้องยิงซ้ำ.
+  หนึ่ง request ต่อหนึ่ง field. body ลอกจาก request จริงของ FE (`K.lastCall(...).request`) แล้วแก้เฉพาะ field ที่ทดสอบ —
   ห้ามประกอบเอง (type ผิดตัวเดียว เช่น object แทน string ได้ 400 JSON parse error แทนข้อความที่จะทดสอบ).
 - **ตรวจ DB** ด้วย `K.db(sql)` (read-only, `DB_CMD` ชี้คำสั่งที่รันไฟล์ SQL แล้วพิมพ์ตาราง tab). ค่าจาก API / ข้อความ
   error ห้ามต่อเข้า SQL ตรง ๆ.
-- **หลาย tab:** `recorder.js` ในทุก tab; แยก tab ด้วยเวลาเริ่มบันทึก ไม่ใช่ลำดับ. เช็ค: tab อื่นเปลี่ยนจอเอง,
+- **หลาย tab:** `K.newTab(url, 'two')` / `K.toTab('t1' | 'two')` (id `t<N>` และ label คงที่ทั้ง session);
+  `recorder.js` ในทุก tab (`R.start(page)` หลังสลับมา tab นั้น). เช็ค: tab อื่นเปลี่ยนจอเอง,
   ส่งซ้อนถูกปฏิเสธ, งานของอีก tab จบแล้ว tab นี้ไม่มีอะไรเกิดขึ้น.
 - เคสที่เขียน DB ทำซ้ำไม่ได้ด้วยข้อมูลชุดเดิม → ไฟล์ชุดใหม่ (seed ใหม่) หรือ copy ใน `$QA_DIR`.
 - **ขั้นที่ผู้ทดสอบทำนอกจอ** (รัน SQL บน dev, แก้ข้อมูลในโปรแกรมอื่น) → `Q.waitFor(page, tc, [สิ่งที่ต้องทำ + SQL เต็ม], () => K.db(...) ตรงเงื่อนไข)`
@@ -131,7 +145,8 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
 2. Monitor log: `CHECK RED|USER FAIL|USER OVERRIDE|USER BACK|USER RETRY|USER SKIP|WAITING|WAIT TIMEOUT|RUN DONE|ERROR`.
    `WAITING <tc> :: ...` → บอกผู้ทดสอบใน chat ทันทีว่าต้องทำอะไร (SQL เต็มใน code block).
 3. **`CHECK RED <tc>` หรือ `USER FAIL <tc>` → แก้ทันที ไม่รอผู้ทดสอบกด**: หยุด run (ข้อ 1.6) → invoke
-   `mattpocock-skills:diagnosing-bugs` (loop = Playwright script เล่นขั้นของเคสนั้นบน Chrome เดิม จับ request/response,
+   `mattpocock-skills:diagnosing-bugs` (loop = คำสั่ง agent-browser / `ab-kit` เล่นขั้นของเคสนั้นบน session `qa` เดิม
+   จับ request/response ด้วย `K.calls`,
    ต้องเห็นแดงก่อน) → แยกว่า script ผิด (ข้อ 4) หรือระบบผิด → ระบบผิด: test แดงที่ seam ที่ใกล้สุด → แก้ → เขียว → เล่นเคสนั้นซ้ำ
    (`START=n`). บอกผู้ทดสอบใน chat หนึ่งบรรทัดว่ากำลังแก้อะไร. `USER FAIL` ที่เป็นความเห็น / ขอเปลี่ยน → ทำตาม แล้วรันเคสนั้นซ้ำ.
    `USER OVERRIDE <tc>` (กดผ่านทั้งที่มีข้อไม่ผ่าน) → ถามใน chat ทันที: check ใน script ผิด (แก้ check) หรือยอมรับ bug ไว้ก่อน.
@@ -158,7 +173,7 @@ playwright) — invoke skill นั้นก่อนเพื่อหา path.
 - โทษระบบก่อนดู log / ก่อนตัดว่า script ผิด.
 - รันเคสที่เขียน DB ซ้ำด้วยข้อมูลชุดเดิมแล้วสรุปว่าระบบพัง.
 - restart API / รัน DB script / kill process ของ user เอง.
-- ข้ามขั้นที่ผู้ทดสอบทำด้วย API หรือคลิกผ่าน DOM แทนเมาส์ (`locator.click()` ตรง, `fill()`, `evaluate(click)`).
+- ข้ามขั้นที่ผู้ทดสอบทำด้วย API หรือคลิกผ่าน DOM แทนเมาส์ (`K.evaluate(el => el.click())`, `K.ab(['fill', ...])`).
   `K.devCall` ใช้ได้เฉพาะ negative path ที่จอกันไว้ และต้องบอกใน intro.
 - เขียนผลที่ถูกต้องโดยไม่อ่านกฎในโค้ดก่อน.
 - เปิด browser ก่อนตรวจว่าบัญชีทดสอบ login ได้และมีสิทธิ์ครบ (ข้อ 1.4).

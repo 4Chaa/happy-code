@@ -208,7 +208,8 @@ async function show(page, spec) {
     // Drag the head anywhere so the panel never covers what the tester checks. The place is kept (qaPos) across cases
     // and reloads until a corner button sends the panel back; it stays inside the window with the head reachable.
     const place = (x, y) => {
-      const left = Math.round(Math.min(Math.max(0, x), Math.max(0, innerWidth - 120)));
+      // the whole width stays inside: a place saved in a wider window would push the buttons off screen
+      const left = Math.round(Math.min(Math.max(0, x), Math.max(0, innerWidth - p.offsetWidth)));
       const down = Math.round(Math.min(Math.max(0, y), Math.max(0, innerHeight - 56)));
       p.style.left = left + 'px';
       p.style.top = down + 'px';
