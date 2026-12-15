@@ -173,8 +173,16 @@ convention เป็นตัวแนะนำ อ้าง `file:line` หร�
 - **ข้อมูล / output ต่างกัน** → ตัวอย่างข้อมูลจริงของแต่ละตัวเลือก: แถวตาราง, JSON response,
   ค่าที่ขึ้นบนจอ, ข้อความใน report. ใช้ค่าสมจริงจาก domain/codebase ไม่ใช่ `foo`/`bar`.
 - **flow / ลำดับขั้นต่างกัน** → flow สั้นต่อตัวเลือก (`A → B → C`).
-- **UI / layout ต่างกัน** → ตัวอย่าง `mock` (wireframe ฟอร์ม 12 คอลัมน์ ความกว้างตาม `col-md-n` จริง) หรือ `mockTable`
-  (ตาราง / grid) ในหน้า grill · ช่องที่เปลี่ยน `hl: true` / ขึ้นต้น `!` · ช่องที่หาย `ghost: true` · ข้อความจริงจาก DB / จอ.
+- **UI / layout ต่างกัน** → **ภาพเรนเดอร์ด้วย CSS จริงของแอป** ทุกตัวเลือก ก่อนส่งหน้าคำถาม:
+  1. `ui-ux-pro-max:ui-ux-pro-max` หาแนวทาง (`--domain ux` ทีละเรื่อง แล้ว `--stack <stack ของโปรเจกต์>`) — อ้างผลในตัวเลือก.
+  2. `playground:playground` สร้างหน้าทดลองที่ลิงก์ CSS จริง: `styles.css` ของ dev server (แก้ url ฟอนต์ให้ชี้ไฟล์ในเครื่อง) +
+     CSS ที่ component inject ตอน runtime (เช่น core CSS ของ ng-select ใน `fesm2022/*.mjs`) + markup ของ component จริง ·
+     ค่าในช่อง = ค่ายาวสุดใน dev · ปรับได้ทีละแกน + preset ต่อตัวเลือก + ตัวตรวจช่องที่ข้อความถูกตัด
+     (1366 · 1440 + เมนูข้าง · 1920) + ปุ่มคัดลอกค่าให้ user วางในแชต.
+  3. ภาพของแต่ละ preset → `SendUserFile` ก่อนหน้าคำถาม · `ex` ของตัวเลือกอ้าง "ภาพ N" + `mock` / `mockTable` ย่อ
+     (ช่องที่เปลี่ยน `hl: true` / ขึ้นต้น `!` · ช่องที่หาย `ghost: true`).
+  **กติกาฟอร์ม** (ใช้ทั้งตอนออกแบบและ review): ขอบช่องทุกแถวตรงกัน (หน่วยคอลัมน์เดียวกันทั้ง card) · ความกว้างตามความยาว
+  ข้อมูลจริง (ชื่อ 100 ตัว = กว้าง, "ไทย" = แคบ) · ไม่มีช่องว่างกลางแถว · ป้ายสถานะไม่ถูกตัดที่ 1440 + เมนู.
 
 **REQUIRED: รอบคำถาม grill = หน้า HTML จาก template.** ทุกรอบที่มีคำถามแบบมีตัวเลือก:
 1. Copy `assets/grill-round.html` (โฟลเดอร์ `Base directory for this skill` ของ skill นี้) ไปที่
@@ -325,7 +333,10 @@ outside the task = say so in one line.
    `owasp-security-audit:security-audit` บนไฟล์ใน blast radius; ทุก finding = เคสใน matrix (IDOR, injection, mass assignment).
 9. **ข้อความ / label** มีครบทุก env · วันที่ เวลา โซนเวลา ปฏิทิน (เช่น พ.ศ. / ค.ศ.).
 10. **mutation check** — ทุกกติกา: ปิดชั่วคราวแล้ว test ของกติกานั้นต้องแดง (ทำตอน step 4).
-11. **ช่องว่าง** — ข้อมูล dev ไม่พอให้ทดสอบ → เสนอ seed script ให้ user รัน ไม่ทิ้งเงียบ.
+11. **ช่องว่าง** — ข้อมูล dev ไม่พอให้ทดสอบ → เสนอ seed script ให้ user รัน ไม่ทิ้งเงียบ. record ที่เคสจะกดบันทึก →
+    ต้องผ่านกฎทุกช่องของฟอร์มอยู่แล้ว (ตรวจตอน happy-screen-test ข้อ 1.5).
+12. **layout ที่ช่องย้าย** — ย้าย / ลบ / เพิ่มช่องบนจอ → แถวที่ช่องนั้นเคยอยู่และแถวที่รับเข้าต้องจัดใหม่ตามกติกาฟอร์ม (step 2) ·
+    ทุกจอที่ใช้ component เดียวกัน (เช่น จอ inquiry ที่ใช้ detail ร่วม).
 
 ผลลัพธ์: อยู่ใน `confirm.html` (ด้านล่าง) — heatmap เลนส์ × ครอบด้วย (unit / SQL dev / จอ / ช่องว่าง, ช่องว่างสีเหลือง) +
 ตารางเต็มใน `<details>` คอลัมน์ กติกา · ทางเข้า · สถานะข้อมูล · FE · BE list · BE save · เคส · ครอบด้วย. แชตสรุปจำนวนต่อเลนส์
@@ -413,6 +424,9 @@ path and this skill forbids it.
   NOT run a Sonar scan; the rules are the point, the scanner is not. Report both verdicts
   to the user in one short block. Option FE=BE on (step 3) → the spec pass also checks
   every FE rule has its BE rule and message, field by field.
+  **งาน UI: quality pass ตรวจจอจริง** — ภาพจอจริงหลัง build (Chrome ทดสอบของ happy-screen-test หรือ Browser pane) ทุกจอใน
+  blast radius → `impeccable:impeccable` critique กับภาพนั้น + กติกาฟอร์ม (step 2) · ทุก finding แก้หรือมีเหตุผลหนึ่งบรรทัด.
+  กติกา layout ที่ user ตัดสินแล้ว → บันทึกลง `DESIGN.md` ของโปรเจกต์ผ่าน impeccable (document) ให้รอบหน้าใช้ต่อ.
   **REQUIRED: `review-<NN>.html` ต่อ ticket** (Visual pages, block scorecard ของ kit): acceptance criteria ของ ticket →
   พิสูจน์ด้วยอะไร (ชื่อ test / SQL dev / จอ, ✗ ถ้ายังไม่มี) · test แดง → เขียว (จำนวนจริง) · mutation ต่อกติกา ·
   quality (complexity สูงสุด, nesting, ponytail-review findings). diff ไม่ใส่ในหน้า — เปิด diff pane ให้ user
@@ -583,7 +597,7 @@ remaining tasks.
   "1 ticket + zero impact" ที่ใช้ flow ข้อความบรรทัดเดียว.
 - Ask a grill question with choices but no example of each choice's result (sample data /
   flow / mockup / diagram), or outside the 1A/1B format (`AskUserQuestion` preview, widget).
-- Show a UI choice as an ASCII mockup when the grill page's `mock` / `mockTable` example can draw it.
+- Show a UI choice as an ASCII mockup or a wireframe alone — every layout option ships a real-CSS image (step 2).
 - End a step that has a visual page (Visual pages table) with chat text only, write page CSS by hand instead of
   copying `assets/visual-kit.html`, or let the page replace the chat summary and question.
 - Put a mockup on screen with invented text or widths when the real screen text, DB value or `col-md-n` is known.

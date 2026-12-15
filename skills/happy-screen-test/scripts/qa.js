@@ -439,4 +439,17 @@ async function verdict(page, tc, checks, source, { once = false } = {}) {
 
 const check = (label, want, detail, ok) => ({ label, want, detail, ok });
 
-module.exports = { setTopics, show, intro, doing, waitFor, verdict, check, csvSource, Jump };
+// What the tester saw in an earlier case, from user-verdicts.jsonl (latest NEXT of `tc`, the check named `label`).
+// A run started at START=n has no in-memory hand-off from the cases before n: read it from the saved verdict instead.
+function savedCheck(tc, label) {
+  try {
+    const v = fs.readFileSync(VERDICTS, 'utf8').split(/\r?\n/).filter(Boolean).map(l => JSON.parse(l))
+      .filter(x => x.tc === tc && x.action === 'next').pop();
+    const c = v && v.checks.find(x => x.label === label);
+    return c ? c.detail : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+module.exports = { setTopics, show, intro, doing, waitFor, verdict, check, savedCheck, csvSource, Jump };

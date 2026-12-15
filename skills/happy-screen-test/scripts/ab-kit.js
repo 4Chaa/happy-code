@@ -1,9 +1,10 @@
 // The screen kit on agent-browser (replaces the Playwright kit.js). Same helpers and the same rule: every step goes through the mouse and
-// keyboard like a tester (the pointer moves with `--input-mode human`, cursor.js draws a red dot where it is);
+// keyboard like a tester (the pointer moves visibly: `--input-mode` from QA_INPUT, cursor.js draws a red dot where it is);
 // the API helpers are for FE = BE checks and read-only lookups only.
 // Selectors are CSS strings. Where kit.js filtered a Playwright locator by text, `mark()` finds the element in the
 // page, tags it with data-qa-t and returns a selector for it, so the click still goes through the mouse.
-// Env: QA_DIR (profile/, shots/), CHROME (installed chrome.exe), QA_WINDOW ("1600,960"), HUMAN_PACE (1), DB_CMD.
+// Env: QA_DIR (profile/, shots/, pace), CHROME (installed chrome.exe), QA_WINDOW ("1600,960"), QA_INPUT (smooth),
+// HUMAN_PACE (0.3), DB_CMD.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -13,7 +14,13 @@ const QA_DIR = process.env.QA_DIR || path.join(__dirname, 'qa');
 const TOAST = '.toast-container .ngx-toastr';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const CURSOR = path.join(__dirname, 'cursor.js');
-const PACE = Number(process.env.HUMAN_PACE || 1); // 0 = no pauses (rerun), 2 = slower demo
+// Pause between steps: 0 = none, 1 = slow demo. `$QA_DIR/pace` (one number) overrides HUMAN_PACE and is re-read at every
+// step, so the tester's "too slow" is one file write, not a restart that drops the verdicts already given.
+const PACE_FILE = path.join(QA_DIR, 'pace');
+function pace() {
+  try { const v = Number(fs.readFileSync(PACE_FILE, 'utf8').trim()); if (!Number.isNaN(v)) return v; } catch (e) { /* no file */ }
+  return Number(process.env.HUMAN_PACE || 0.3);
+}
 
 // ---------- browser ----------
 // Visible Chrome with its own profile (the login stays between runs). A fixed window size: the profile remembers the
@@ -21,7 +28,7 @@ const PACE = Number(process.env.HUMAN_PACE || 1); // 0 = no pauses (rerun), 2 = 
 // login redirect runs dropped the daemon's answer). The daemon keeps it open between commands,
 // so there is no browser.js process to babysit.
 function launch(url) {
-  ab(['--headed', '--executable-path', CHROME, '--profile', path.join(QA_DIR, 'profile'), '--input-mode', 'human',
+  ab(['--headed', '--executable-path', CHROME, '--profile', path.join(QA_DIR, 'profile'), '--input-mode', process.env.QA_INPUT || 'smooth', // human = slowest, instant = no visible movement
     '--ignore-https-errors', '--init-script', CURSOR, '--args', `--window-size=${process.env.QA_WINDOW || '1600,960'}\n--window-position=0,0`, 'open', url]);
   evaluate(fs.readFileSync(CURSOR, 'utf8')); // the page already open missed the init script
   return page;
@@ -47,7 +54,7 @@ function open(url) {
   idle();
 }
 
-const settle = (ms = 600) => sleep(ms * Math.max(PACE, 0.2));
+const settle = (ms = 600) => sleep(ms * pace());
 
 // Waits until a JS expression is truthy. True when it held, false after timeout.
 const waitFn = (js, timeout = 10000) => !!ab(['wait', '--fn', js, '--timeout', String(timeout)], { ok: true });
@@ -87,6 +94,11 @@ async function type(selector, text) {
 }
 
 const hover = selector => ab(['hover', selector], { ok: true });
+
+// Below its desktop breakpoint an SPA sidebar opens as an overlay over the form: click the dimmed area, as a person would.
+async function closeOverlay(selector = '.page-content .overlay') {
+  if (exists(selector)) await click(selector);
+}
 
 // ---------- ng-select by formControlName (<select-input formControlName>) ----------
 const ng = name => `select-input[formcontrolname="${name}"] ng-select`;
@@ -189,6 +201,22 @@ const devCall = (host, method, ...args) => evaluate(`(([h, m, a]) => {
   return 'ok';
 })(${JSON.stringify([host, method, args])})`);
 
+// Every invalid control of the screen component's forms (the main form and each table row's `form`), read through
+// window.ng. Run it on a record before a case saves it: data that already breaks the form blocks the save, and the case
+// fails for a reason that has nothing to do with the change under test. Null when `host` is not on screen.
+const invalidControls = host => evaluate(`(() => {
+  const el = document.querySelector(${JSON.stringify(host)});
+  if (!el) return null; // the screen is not open: null, not an empty "all valid" list
+  const c = (${NG_COMPONENT})(el);
+  const bad = f => Object.keys(f.controls || {}).filter(k => f.controls[k].invalid);
+  const out = [];
+  for (const [key, v] of Object.entries(c)) {
+    if (v && v.controls && v.invalid) out.push(key + ': ' + bad(v).join(', '));
+    if (Array.isArray(v)) v.forEach((r, i) => { if (r && r.form && r.form.invalid) out.push(key + '[' + i + ']: ' + bad(r.form).join(', ')); });
+  }
+  return out;
+})()`);
+
 // ---------- toasts (they fade in ~6-10 s: hover the first one to hold it) ----------
 async function toasts(timeout = 8000) {
   ab(['wait', TOAST, '--timeout', String(timeout)], { ok: true });
@@ -229,6 +257,8 @@ async function nextGridPage() {
 
 // The grid row holding `text` (e.g. a document number), as a selector; null when not on this page.
 const row = text => byText('datatable-body-row', text);
+// The expanded part of a row is a div with this class (not an element named datatable-row-detail).
+const ROW_DETAIL = '.datatable-row-detail';
 
 async function checkRow(text) {
   const r = row(text);
@@ -270,6 +300,19 @@ function calls(filter, { bodies = true } = {}) {
   });
 }
 const lastCall = filter => calls(filter).pop() || null;
+
+// Waits (30 s) for the answered `method` call of the save button and returns it with `ok`: any 2xx is a success
+// (a save often answers 204 No Content, not 200).
+async function saveCall(filter, method = 'PUT', timeout = 30000) {
+  for (const end = Date.now() + timeout; Date.now() < end; await sleep(500)) {
+    const hit = calls(filter, { bodies: false }).filter(c => c.method === method && c.status).pop();
+    if (hit) {
+      const full = calls(filter).find(c => c.id === hit.id) || hit;
+      return Object.assign(full, { ok: full.status >= 200 && full.status < 300 });
+    }
+  }
+  return null;
+}
 const clearCalls = () => ab(['network', 'requests', '--clear']);
 
 // The headers of the screen's latest own API call that carries Authorization (pass the screen's API path:
@@ -328,8 +371,8 @@ function db(sql) {
 }
 
 module.exports = {
-  launch, login, open, idle, settle, waitFn, exists, mark, byText, click, type, hover,
-  ng, selected, options, pick, pickAndWait, clearSelect, pickTypeahead, fieldMessage, ngState, devCall,
-  toasts, toastKind, holdToast, dismissToasts, gridRows, column, nextGridPage, row, checkRow, searchRow,
-  calls, lastCall, clearCalls, authHeaders, api, errorText, newTab, toTab, tabs, shot, db, page, ab, evaluate,
+  launch, login, open, idle, settle, pace, waitFn, exists, mark, byText, click, type, hover, closeOverlay,
+  ng, selected, options, pick, pickAndWait, clearSelect, pickTypeahead, fieldMessage, ngState, devCall, invalidControls,
+  toasts, toastKind, holdToast, dismissToasts, gridRows, column, nextGridPage, row, ROW_DETAIL, checkRow, searchRow,
+  calls, lastCall, saveCall, clearCalls, authHeaders, api, errorText, newTab, toTab, tabs, shot, db, page, ab, evaluate,
 };
