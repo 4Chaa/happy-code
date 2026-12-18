@@ -1,10 +1,10 @@
 // The screen kit on agent-browser (replaces the Playwright kit.js). Same helpers and the same rule: every step goes through the mouse and
-// keyboard like a tester (the pointer moves visibly: `--input-mode` from QA_INPUT, cursor.js draws a red dot where it is);
+// keyboard like a tester (cursor.js draws a red dot where the pointer is, and it rests on the target before each press);
 // the API helpers are for FE = BE checks and read-only lookups only.
 // Selectors are CSS strings. Where kit.js filtered a Playwright locator by text, `mark()` finds the element in the
 // page, tags it with data-qa-t and returns a selector for it, so the click still goes through the mouse.
-// Env: QA_DIR (profile/, shots/, pace), CHROME (installed chrome.exe), QA_WINDOW ("1600,960"), QA_INPUT (smooth),
-// HUMAN_PACE (0.3), DB_CMD.
+// Env: QA_DIR (profile/, shots/, pace), CHROME (installed chrome.exe), QA_WINDOW ("1600,960"), HUMAN_PACE (0.6), DB_CMD,
+// QA_API ("api/": the requests idle() waits for), QA_LOADING ("div.loading": the app's loading cover).
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -14,12 +14,15 @@ const QA_DIR = process.env.QA_DIR || path.join(__dirname, 'qa');
 const TOAST = '.toast-container .ngx-toastr';
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const CURSOR = path.join(__dirname, 'cursor.js');
-// Pause between steps: 0 = none, 1 = slow demo. `$QA_DIR/pace` (one number) overrides HUMAN_PACE and is re-read at every
-// step, so the tester's "too slow" is one file write, not a restart that drops the verdicts already given.
+// Pause between steps: 0 = none (too fast to follow), 0.6 = about 0.7 s per click, 1 = slow demo. `$QA_DIR/pace` (one number)
+// overrides HUMAN_PACE and is re-read at every step, so the tester's "too slow" is one file write, not a restart that
+// drops the verdicts already given.
+const API = process.env.QA_API || 'api/';
+const LOADING = process.env.QA_LOADING || 'div.loading';
 const PACE_FILE = path.join(QA_DIR, 'pace');
 function pace() {
   try { const v = Number(fs.readFileSync(PACE_FILE, 'utf8').trim()); if (!Number.isNaN(v)) return v; } catch (e) { /* no file */ }
-  return Number(process.env.HUMAN_PACE || 0.3);
+  return Number(process.env.HUMAN_PACE || 0.6);
 }
 
 // ---------- browser ----------
@@ -28,7 +31,7 @@ function pace() {
 // login redirect runs dropped the daemon's answer). The daemon keeps it open between commands,
 // so there is no browser.js process to babysit.
 function launch(url) {
-  ab(['--headed', '--executable-path', CHROME, '--profile', path.join(QA_DIR, 'profile'), '--input-mode', process.env.QA_INPUT || 'smooth', // human = slowest, instant = no visible movement
+  ab(['--headed', '--executable-path', CHROME, '--profile', path.join(QA_DIR, 'profile'),
     '--ignore-https-errors', '--init-script', CURSOR, '--args', `--window-size=${process.env.QA_WINDOW || '1600,960'}\n--window-position=0,0`, 'open', url]);
   evaluate(fs.readFileSync(CURSOR, 'utf8')); // the page already open missed the init script
   return page;
@@ -47,7 +50,16 @@ function login(readyJs, minutes = 20) {
   throw new Error('LOGIN TIMEOUT');
 }
 
-const idle = () => ab(['wait', '--load', 'networkidle', '--timeout', '15000'], { ok: true });
+// The screen is quiet: no unanswered API request and no loading cover, twice in a row. Not `wait --load networkidle`:
+// that costs 1.2 s every time, and a case calls it 10-20 times.
+const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const covered = () => evaluate(s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0), LOADING);
+function idle(ms = 15000) {
+  let quiet = 0;
+  for (const end = Date.now() + ms; quiet < 2 && Date.now() < end; pause(120)) {
+    quiet = covered() || calls(API, { bodies: false }).some(c => !c.status) ? 0 : quiet + 1;
+  }
+}
 
 function open(url) {
   ab(['open', url]);
@@ -69,18 +81,48 @@ function mark(find, arg) {
   return found ? `[data-qa-t="${id}"]` : null;
 }
 
-// The first element matching `selector` whose text contains `text` (enabled ng-options only when `enabled`).
-const byText = (selector, text) => mark(([s, t]) =>
-  [...document.querySelectorAll(s)].find(e => e.innerText.replace(/\s+/g, ' ').includes(t)), [selector, text]);
+// The first element matching `selector` whose text contains `text`. `exact` for a button whose name is part of another's
+// ("อนุมัติ" is inside "ไม่อนุมัติ").
+const byText = (selector, text, { exact = false } = {}) => mark(([s, t, x]) =>
+  [...document.querySelectorAll(s)].find(e => { const own = e.innerText.replace(/\s+/g, ' ').trim(); return x ? own === t : own.includes(t); }), [selector, text, exact]);
 
 // ---------- the mouse and keyboard, like a person ----------
+// Real mouse events at the element's centre: move, rest so the tester sees the dot on the target, press. Not the CLI's own
+// `scrollintoview` + `click`: in an Angular app with `--input-mode smooth` they took 3.3 s per click, this takes 0.3 s plus
+// the pace.
+// Scrolls only when the target is off screen or under a sticky header, waits while something covers it (a loading cover),
+// and throws with the name of the cover instead of clicking on it.
 // `force`: an input hidden under a styled label (custom-control checkbox / radio) — the mouse goes to its parent box.
 async function click(selector, { force = false } = {}) {
-  if (!ab(['wait', selector, '--state', force ? 'attached' : 'visible', '--timeout', '15000'], { ok: true }))
-    throw new Error(`click: ${selector} not on screen`);
-  const target = force ? (mark(s => document.querySelector(s).parentElement, selector) || selector) : selector;
-  ab(['scrollintoview', target], { ok: true });
-  ab(['click', target]);
+  const spot = () => evaluate(([s, f]) => {
+    const own = document.querySelector(s);
+    if (!own) return null;
+    const e = f ? own.parentElement : own;
+    const look = () => {
+      const r = e.getBoundingClientRect(), x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2);
+      const hit = document.elementFromPoint(x, y);
+      return { x, y, shown: r.width > 0 && r.height > 0, ok: !!hit && (e.contains(hit) || hit.contains(e)),
+        cover: hit ? hit.tagName.toLowerCase() + '.' + [...hit.classList].join('.') : 'nothing (off screen)' };
+    };
+    let p = look();
+    if (p.shown && !p.ok) { e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); p = look(); }
+    return p;
+  }, [selector, force]);
+  const ready = async ms => {
+    let p = spot();
+    for (const end = Date.now() + ms; !(p && p.shown && p.ok) && Date.now() < end; p = spot()) await sleep(150);
+    if (!p || !p.shown) throw new Error(`click: ${selector} not on screen`);
+    if (!p.ok) throw new Error(`click: ${selector} is covered by ${p.cover}`);
+    return p;
+  };
+  const move = p => ab(['mouse', 'move', String(p.x), String(p.y)]);
+  let p = await ready(15000);
+  move(p);
+  await settle(400);
+  const now = await ready(5000); // the target may have moved (a list that loaded above it, an opening drawer)
+  if (now.x !== p.x || now.y !== p.y) move(now);
+  ab(['mouse', 'down']);
+  ab(['mouse', 'up']);
   await settle(300);
 }
 
@@ -108,11 +150,16 @@ const selected = name => evaluate(s => {
   return v ? v.innerText.trim() : null;
 }, ng(name));
 
+// Closes an open dropdown with its arrow. Not Escape: inside a popup it closes the popup too.
+async function closePanel(name) {
+  if (exists('.ng-dropdown-panel')) await click(ng(name) + ' .ng-arrow-wrapper');
+}
+
 async function options(name) {
   await click(ng(name) + ' .ng-select-container');
   waitFn('document.querySelector(".ng-dropdown-panel")', 5000);
   const texts = evaluate(() => [...document.querySelectorAll('.ng-dropdown-panel .ng-option')].map(o => o.innerText.trim()));
-  ab(['press', 'Escape']);
+  await closePanel(name);
   return texts;
 }
 
@@ -127,7 +174,7 @@ async function pick(name, text) {
       await settle(900);
       return;
     }
-    ab(['press', 'Escape']);
+    await closePanel(name);
     idle();
     await settle(1000);
   }

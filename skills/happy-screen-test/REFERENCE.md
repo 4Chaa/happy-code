@@ -9,7 +9,8 @@
 | `qa.js` | กล่องบนจอ (หัว = รหัสเคส + เรื่อง + สรุป "ไม่ผ่าน 1 จาก 3 ข้อ", ปุ่ม ย่อ / ย้ายมุม เป็นไอคอนเล็ก; ลากหัวกล่องย้ายได้อิสระ จำตำแหน่งจนกดปุ่มย้ายมุม; ปุ่มตัดสินใจล่างขวา): `setTopics`, `intro` (ขั้นตอน \| ที่ถูกต้อง คู่กัน แล้วข้อมูลต้นทาง), `doing` (แค่ badge "กำลังเล่น · รหัสเคส" มุมขวาล่าง คลิกทะลุ ไม่บังจอ), `waitFor(page, tc, steps, done, { minutes, every })` (กล่องสีม่วง "รอคุณทำ" ไม่มีปุ่ม สำหรับขั้นที่ผู้ทดสอบทำนอกจอ เช่นรัน SQL บน dev; เช็ค `done` ทุก 2 วินาทีจนจริงแล้วทำต่อเอง → `true`, หมดเวลา → `false`), `verdict` (ผล \| เรื่องที่ตรวจ \| ที่ถูกต้อง \| ที่ระบบได้, ข้อไม่ผ่านแดงทั้งแถว; `{ once: true }` ซ่อน ทำซ้ำ; มีข้อไม่ผ่าน → พิมพ์ `CHECK RED <tc> :: <ข้อ: want, got>` ก่อนเปิดกล่อง; กด ถัดไป = กดสองครั้ง + `USER OVERRIDE`), `check`, `savedCheck(tc, label)` (ค่าที่ผู้ทดสอบเห็นในเคสก่อน จาก `user-verdicts.jsonl`), `csvSource`, `Jump` | `QA_DIR` (เก็บ `user-verdicts.jsonl`) |
 | `runner.js` | `run(page, cases)` — วนเคส, ย้อน / ทำซ้ำ / ข้าม | `START`, `STOP` |
 | `recorder.js` | `start(page)`, `read(page)`, `timeline(rec)` — บันทึก toast + progress ต่อ tab | — |
-| `ab-kit.js` | Browser: `launch(url)` (headed, profile ใน `QA_DIR`, ขนาดหน้าต่างตายตัว, เมาส์ `QA_INPUT`, จุดแดง) → คืน `page`, `login(readyJs)`, `open(url)`, `idle()` (networkidle), `waitFn(js, ms)`, `exists`, `closeOverlay(sel)`, `pace()`, `mark(find, arg)` / `byText(sel, text)` (ติด `data-qa-t` แล้วคืน selector). เมาส์/คีย์บอร์ดแบบคน (selector = CSS string): `click(sel, { force })`, `type`, `hover`. Angular + ng-select + ngx-datatable + ngx-toastr: `pick(name, text)` (ลองซ้ำ 5 ครั้งเมื่อ list ยังโหลดไม่เสร็จ), `pickAndWait(name, text, 'api/<path>')`, `options`, `selected`, `clearSelect`, `pickTypeahead(name, { host, keyword, text })`, `fieldMessage`, `ngState(host, 'c => ...')`, `invalidControls(host)` (ช่องที่ไม่ผ่านกฎของฟอร์มหลัก + ทุกแถวตาราง), `toasts`, `toastKind`, `holdToast`, `dismissToasts`, `gridRows(rowSel, cellSel)` → `[{ cells, red }]`, `column`, `nextGridPage`, `row(text)` → selector, `ROW_DETAIL`, `checkRow`, `searchRow`. Negative path ที่จอกันไว้ (dev build): `devCall`. API (FE = BE เท่านั้น): `calls(filter)` / `lastCall(filter)` → `{ method, status, url, headers, request, body }` (response body จริง), `saveCall(filter, method)` → call ที่ตอบแล้ว + `ok` (2xx), `clearCalls`, `authHeaders('api/<screen>')`, `api(url, { method, headers, body })`, `errorText`. Tab: `newTab(url, label)`, `toTab(ref)`, `tabs`. DB read-only: `db`. `shot` | `QA_DIR`, `CHROME`, `QA_WINDOW`=1600,960, `QA_INPUT` (smooth), `HUMAN_PACE` (0.3) / `$QA_DIR/pace`, `DB_CMD` |
+| `ab-kit.js` | Browser: `launch(url)` (headed, profile ใน `QA_DIR`, ขนาดหน้าต่างตายตัว, จุดแดง) → คืน `page`, `login(readyJs)`, `open(url)`, `idle()` (ไม่มี request `QA_API` ค้างและไม่มีตัวหมุน `QA_LOADING` สองครั้งติดกัน ~0.3 วินาที), `waitFn(js, ms)`, `exists`, `closeOverlay(sel)`, `pace()`, `mark(find, arg)` / `byText(sel, text, { exact })` (ติด `data-qa-t` แล้วคืน selector). เมาส์/คีย์บอร์ดแบบคน (selector = CSS string): `click(sel, { force })` (เมาส์จริง: เลื่อนไป หยุดให้เห็น กด · เลื่อนจอเฉพาะเมื่ออยู่นอกจอ · รอตัวหมุนหาย · มีอะไรทับ = throw ชื่อตัวที่ทับ), `type`, `hover`. Angular + ng-select + ngx-datatable + ngx-toastr: `pick(name, text)` (ลองซ้ำ 5 ครั้งเมื่อ list ยังโหลดไม่เสร็จ), `pickAndWait(name, text, 'api/<path>')`, `options`, `selected`, `clearSelect`, `pickTypeahead(name, { host, keyword, text })`, `fieldMessage`, `ngState(host, 'c => ...')`, `invalidControls(host)` (ช่องที่ไม่ผ่านกฎของฟอร์มหลัก + ทุกแถวตาราง), `toasts`, `toastKind`, `holdToast`, `dismissToasts`, `gridRows(rowSel, cellSel)` → `[{ cells, red }]`, `column`, `nextGridPage`, `row(text)` → selector, `ROW_DETAIL`, `checkRow`, `searchRow`. Negative path ที่จอกันไว้ (dev build): `devCall`. API (FE = BE เท่านั้น): `calls(filter)` / `lastCall(filter)` → `{ method, status, url, headers, request, body }` (response body จริง), `saveCall(filter, method)` → call ที่ตอบแล้ว + `ok` (2xx), `clearCalls`, `authHeaders('api/<screen>')`, `api(url, { method, headers, body })`, `errorText`. Tab: `newTab(url, label)`, `toTab(ref)`, `tabs`. DB read-only: `db`. `shot` | `QA_DIR`, `CHROME`, `QA_WINDOW`=1600,960, `HUMAN_PACE` (0.6) / `$QA_DIR/pace`, `QA_API` (`api/`), `QA_LOADING` (`div.loading`), `DB_CMD` |
+| `self-check.js` | ตรวจ `ab-kit.js` กับหน้าทดลองใน Chrome ที่ซ่อนหน้าต่าง (คลิก, รอ, dropdown ใน popup) — รันหลังแก้ `ab-kit.js` หรืออัปเดต agent-browser; พิมพ์ `ok` / `FAIL` ทีละข้อ | `AB_EXE`, `QA_DIR`, `AGENT_BROWSER_EXECUTABLE_PATH` (chrome.exe) |
 | `example-cases.js` | แม่แบบไฟล์เคส | `SKILL_SCRIPTS`, `APP_URL`, `FILES` |
 
 รัน: `node $QA_DIR/cases.js` (Node ใดก็ได้ ≥ 14; ไม่ใช้ playwright). คำสั่ง agent-browser ตรง ๆ ใช้ session เดียวกัน:
@@ -73,7 +74,13 @@ Log ที่ script พิมพ์: `LOGIN NEEDED|LOGGED IN`, `CASE n`, `INTRO
 | ผู้ทดสอบตีตกเพราะ "เปิดผิดใบ" ทั้งที่ตั้งใจ | intro ไม่บอกว่าขั้นนั้นใช้ record คนละใบ | ใส่เลข record และเหตุผลใน intro / verdict |
 | ผู้ทดสอบอยากเห็น error บนจอ แต่เคสยิง API เงียบ ๆ | negative path ที่จอกันไว้ ไม่มีปุ่มให้กด | `K.devCall` ให้ FE ยิง request จริง → toast ขึ้นบนจอ; ใส่สีด้วย `K.toastKind` |
 | toast สีไม่ตรงที่คาด | interceptor แยกสีตาม status (เช่น 403 = warning เหลือง, 400 = error แดง) | อ่าน interceptor ก่อนเขียนผลที่คาด; ตรวจด้วย `K.toastKind` |
-| ผู้ทดสอบบอกว่าช้า แล้วหยุด run เพื่อเปลี่ยน `HUMAN_PACE` → ผลที่กดไปแล้วหาย | ความเร็วอ่านตอนเริ่ม process | เขียนเลขลง `$QA_DIR/pace` (อ่านใหม่ทุกขั้น) · เมาส์ `QA_INPUT=smooth` (human ช้าสุด) |
+| ผู้ทดสอบบอกว่าช้า แล้วหยุด run เพื่อเปลี่ยน `HUMAN_PACE` → ผลที่กดไปแล้วหาย | ความเร็วอ่านตอนเริ่ม process | เขียนเลขลง `$QA_DIR/pace` (อ่านใหม่ทุกขั้น) |
+| ตั้ง pace 0 แล้วยังช้า เปิด record หนึ่งใบเกือบครึ่งนาที | คำสั่งของ agent-browser เอง: `click` + `scrollintoview` ตอนเปิดด้วย `--input-mode smooth` 3.3 วินาทีต่อคลิก, `wait --load networkidle` 1.2 วินาทีต่อครั้ง | `K.click` / `K.idle` เลี่ยงให้แล้ว — อย่าเรียก `K.ab(['click', …])` หรือ `networkidle` ตรง ๆ; ช้าอีก → จับเวลาทีละคำสั่ง |
+| popup หายไปเองหลังเลือก dropdown ข้างใน | กด Escape เพื่อปิด dropdown แล้ว popup ปิดตาม | `K.options` / `K.pick` ปิดด้วยลูกศรของ dropdown; อย่าส่ง Escape ตอน popup เปิดอยู่ |
+| กด "อนุมัติ" แต่ไปโดน "ไม่อนุมัติ" | หาปุ่มด้วยข้อความบางส่วน | `K.byText(sel, 'อนุมัติ', { exact: true })` |
+| typeahead ไม่มีนักศึกษา / record ที่เตรียมไว้ ทั้งที่มีใน DB | จอกรองด้วยสถานะ (เช่น พ้นสภาพ) ที่ query หา record ไม่ได้ใส่ | อ่าน SQL ของ typeahead นั้นแล้วใส่เงื่อนไขเดียวกันตอนหา record (SKILL ข้อ 0) |
+| user รัน script แล้ว verify ขึ้น true แต่สิทธิ์ไม่ครบ | โปรแกรม DB รันไม่ครบทุกคำสั่ง และ verify เช็กแค่บางแถว | query ทุกแถวที่ script เขียน · แก้ verify ให้คืนหนึ่งคอลัมน์ต่อหนึ่งสิ่งที่เขียน |
+| waiter บอกว่าเคสพัง ทั้งที่ยังเล่นอยู่ | `grep` เจอ `ERROR` ของ run ก่อนใน log เดียวกัน | จำเลขบรรทัดตอนเริ่มรอ แล้วอ่านตั้งแต่บรรทัดนั้น (`tail -n +$L`) |
 | คลิกไม่ได้ "covered by div.overlay" ตอนจอแคบกว่า breakpoint ของ sidebar | sidebar เปิดเป็น overlay ทับฟอร์ม | `K.closeOverlay()` หลัง `K.open` (คลิกพื้นที่มืดแบบคน) |
 | หาแถวที่กางออก (row detail) ไม่เจอ ทั้งที่กางแล้ว | ngx-datatable ใช้ `div.datatable-row-detail` ไม่ใช่ element ชื่อนั้น | `K.ROW_DETAIL` |
 | check "PUT 200" แดง ทั้งที่บันทึกสำเร็จ | API ตอบ 204 No Content | `K.saveCall(filter, 'PUT')` → `.ok` = 2xx |
@@ -95,6 +102,28 @@ Log ที่ script พิมพ์: `LOGIN NEEDED|LOGGED IN`, `CASE n`, `INTRO
   `await K.click('button:has(i.fa-search)')` → `await K.click(K.row(code) + ' a')`.
   ฟอร์มยาว (ที่อยู่, การศึกษา, ผู้ปกครอง) กรอกทีละช่องบนจอ — เขียน helper ต่อ section ใน `cases.js` เช่น `fillAddress(a)`
   แล้วใช้ซ้ำทุกเคส. ห้ามยิง API สร้างแทน.
+- **เปิด record (เล่นต่อบนจอเดิมได้):** จอเปิดใบนั้นอยู่แล้วและสถานะตรงกับ DB → ไม่ต้องทำอะไร; `fresh` = อ่านค่าที่บันทึกจริงด้วยการ refresh
+  ไม่ใช่ค้นหาใหม่:
+  ```js
+  const shownNo = () => K.ngState(DETAIL, 'c => c.master && c.master.docNo');
+  async function openRecord(no, { fresh = false } = {}) {
+    if (shownNo() === no) {
+      if (!fresh && statusOnScreen() === statusInDb(no)) return;
+      K.clearCalls(); K.ab(['reload']); await detailReady();
+      if (shownNo() === no) return;
+    }
+    await openList(); await K.click(await K.searchRow(no, { input, submit }) + ' a'); await detailReady();
+  }
+  ```
+- **สลับผู้ใช้กลางรอบ:** ผู้ทดสอบ logout / login เอง script รอจนชื่อผู้ใช้บนจอตรง แล้วเล่นต่อ; login ถูกคนอยู่แล้ว = ไม่ขึ้นกล่อง:
+  ```js
+  const who = () => K.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.trim().toLowerCase() : ''; }, USER_NAME);
+  async function asUser(page, tc, user) {
+    const ok = () => { try { return who().includes(user); } catch (e) { return false; } }; // the login page is another site
+    if (!ok() && !await Q.waitFor(page, tc, [`กด Logout แล้ว login เป็น ${user}`], ok, { minutes: 60 })) throw new Error('not logged in as ' + user);
+  }
+  ```
+- **เคสที่เปลี่ยนสถานะ record:** เช็กสถานะเริ่มต้นใน DB ก่อนเล่น (`if (stage(no) !== want) throw …`) — รันใหม่ด้วย `START=n` ผิดเลขจะหยุดก่อนกดอะไร.
 - **element ที่หาด้วยข้อความ / โครงสร้าง:** `const sel = K.mark(([t]) => [...document.querySelectorAll('li')].find(e => e.innerText.includes(t)), ['ปี 2569'])`
   → `await K.click(sel)`. function ของ `mark` รันในหน้า: ห้ามอ้างตัวแปรของ node (ส่งผ่าน arg).
 - **record ที่ต้องมีอยู่ก่อน:** เลือกจาก dev ด้วย `K.db` (สถานะที่ใช้ได้, ยังไม่ถูกเคสอื่นแตะ) แล้วบันทึก id ใน test plan.
