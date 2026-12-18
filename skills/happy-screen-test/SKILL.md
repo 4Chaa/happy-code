@@ -7,6 +7,9 @@ description: "เล่น manual UI test plan บน Chrome ที่มอง�
 
 เล่น test plan บนจอจริงให้ผู้ทดสอบเห็นทุกขั้น หยุดให้ตรวจเฉพาะสิ่งที่คนต้องตัดสินเอง (ข้อความบนจอ)
 ส่วนที่เป็นข้อมูลล้วน (DB, จำนวนแถว, status code) script ตรวจเอง. ตอบ user เป็น **ภาษาไทย**.
+ตารางสรุปเคส, test plan, ข้อความในกล่องบนจอ (เรื่อง / ขั้นตอน / ผลที่ถูกต้อง) และรายงานผล → กติกา "ภาษาคน + ศัพท์เทคนิคประกอบ"
+ใน section Language ของ `../happy-code/SKILL.md` (humanizer embedded mode · "ถ้า X ระบบต้องได้ Y" · ข้อความบนจอจริง
+และรหัสข้อความคงตามเดิมทุกตัวอักษร เพราะผู้ทดสอบเทียบกับจอ).
 Solo — ไม่ใช้ subagent / workflow แม้ ultracode เปิดอยู่.
 
 **เล่นจอเหมือนคนคลิกเอง:** ทุกขั้นที่ผู้ทดสอบจะทำ ให้ script ทำบนจอด้วยเมาส์และคีย์บอร์ด — เมาส์เลื่อนไปที่ช่อง/ปุ่ม
@@ -27,8 +30,9 @@ Script กลางอยู่ที่ `scripts/` ของ skill นี้ (`
 ## 0. Manual test plan — REQUIRED ก่อนเล่นจอ
 ไม่มี test plan = ไม่เล่นจอ.
 1. หา `docs/test-plans/TEST-PLAN-<SCREEN>-*.md` ของงาน.
-2. **ไม่มี → สร้างให้** จาก [TEST-PLAN-TEMPLATE.md](TEST-PLAN-TEMPLATE.md): เคสมาจากแถวที่ครอบด้วย "จอ" ใน
-   `.scratch/<feature-slug>/test-matrix.html` ของ happy-code step 3 (ไม่มี matrix → ทำ matrix ก่อนตามเลนส์ของ step นั้น)
+2. **ไม่มี → สร้างให้** จาก [TEST-PLAN-TEMPLATE.md](TEST-PLAN-TEMPLATE.md): เคสมาจากแถวที่ "ทดสอบด้วย" = เล่นบนจอ
+   ในตาราง test case ตามสถานการณ์ของ `.scratch/<feature-slug>/confirm.html` (happy-code step 3) — ใช้คำสถานการณ์ / ผลที่ต้องได้
+   ของแถวนั้นเป็นเรื่อง / ผลที่ถูกต้องของเคส (ไม่มีตาราง → ทำก่อนตาม step นั้น)
    แล้วเติมให้ครบ — happy path, เคสที่ ticket แจ้ง, ข้อความ error แต่ละแบบ, ขอบ (ว่าง, ซ้ำ, เกินขนาด, สิทธิ์),
    หลาย tab ถ้ามี job. ข้อมูลทดสอบ (เช่นไฟล์ CSV) เก็บใน `docs/test-plans/<SCREEN>/` + script สร้างไฟล์ถ้าต้องใช้ id
    ที่ไม่ซ้ำ; ค่าใน dev ที่อ้างถึง (ปฏิทิน, ผู้ใช้, รหัส) ดึงจาก query read-only ไม่เดา. ใช้ skill `test` ช่วยได้.

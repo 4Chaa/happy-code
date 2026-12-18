@@ -9,7 +9,7 @@
   ใช้: copy ไฟล์นี้ไป .scratch/<feature-slug>/<หน้า>.html (ชื่อหน้าตาม SKILL.md "Visual pages")
        เก็บ <style> ทั้งก้อนไว้เหมือนเดิม · ใน <main> ลบ block KIT ที่ไม่ใช้ แล้วแทนข้อมูลตัวอย่างด้วยข้อมูลจริง
        ลบบรรทัด <p class="kit"> ทุกบรรทัดก่อนส่ง
-  กติกา: ข้อความจริงจากโค้ด / DB / จอ · ก่อน build เป็น wireframe (.scr) · หลัง build ใช้ภาพจริงจาก Playwright (.shot)
+  กติกา: ข้อความจริงจากโค้ด / DB / จอ · ทุกข้อความเป็นภาษาคน + ศัพท์เทคนิคประกอบ (SKILL.md Language, ขัดด้วย humanizer) · ก่อน build เป็น wireframe (.scr) · หลัง build ใช้ภาพจริงจาก Playwright (.shot)
          กรอบส้ม (.hl) เฉพาะสิ่งที่เปลี่ยนหรือผิด ไม่เกิน 2–3 จุดต่อภาพ · ตัวอักษร ≥ 11px · ห้ามแก้ CSS ทีละหน้า
   ตัวอย่างข้างล่างมาจากงานจริง ENDT01 (CR หลัง UAT#1)
 -->
@@ -79,11 +79,6 @@
   .tk .t { font-weight: 600; margin: 2px 0 4px; }
   .lane { background: var(--well); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
   .lane-h { font: 500 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-  /* heatmap ของ test matrix: h0 ไม่มี · h1–h3 จำนวนมากขึ้น · hx ช่องว่างที่ยังไม่ครอบ */
-  .heat td { text-align: center; font: 500 11px var(--mono); }
-  .heat td:first-child { text-align: left; font-family: var(--sans); }
-  .h0 { background: #fafbfc; color: var(--soft); } .h1 { background: #e9f3ec; } .h2 { background: #cfe6d7; } .h3 { background: #a9d2b6; }
-  .hx { background: var(--warn-tint); color: var(--warn); }
   /* diagram SVG: <div class="scroll"><svg style="min-width:<ความกว้าง viewBox>px"> ให้ตัวอักษรไม่หดที่จอแคบ */
   .scroll { overflow-x: auto; }
   details { margin-top: 10px; } summary { cursor: pointer; color: var(--muted); font-size: 13px; }
@@ -179,12 +174,12 @@ dev: 38 ใบไม่ขึ้น · 11 ใบขึ้นเกิน</div>
   </div>
 
   <!-- ===================== confirm.html ===================== -->
-  <p class="kit">KIT · confirm-board (3B) · confirm.html · chips + blast radius + test matrix + วิธีเขียน · impact diagram (diagram-design) วาง &lt;svg&gt; ต่อท้ายหรือลิงก์</p>
+  <p class="kit">KIT · confirm-board (3B) · confirm.html · chips + ไฟล์ที่แก้ / ที่โดนผลกระทบ + ทดสอบด้วยอะไร + ตาราง test case ตามสถานการณ์ + วิธีเขียน · impact diagram (diagram-design) วาง &lt;svg&gt; ต่อท้ายหรือลิงก์</p>
   <div class="card">
-    <p><span class="chip hot">แก้ 9 ไฟล์</span> <span class="chip">BE 5</span> <span class="chip">FE 3</span> <span class="chip">test 2</span> <span class="chip warn">ไม่แตะแต่กระทบ 2</span> <span class="chip ok">เคส 31 · ช่องว่าง 2</span></p>
+    <p><span class="chip hot">แก้ 9 ไฟล์</span> <span class="chip">BE 5</span> <span class="chip">FE 3</span> <span class="chip">test 2</span> <span class="chip warn">ไม่แตะแต่กระทบ 2</span> <span class="chip ok">เคส 8</span> <span class="chip warn">ยังทดสอบไม่ได้ 2</span></p>
     <div class="two" style="margin-top:10px;--cols:1.1fr .9fr">
       <div>
-        <div class="cap">blast radius</div>
+        <div class="cap">ไฟล์ที่แก้ · ที่โดนผลกระทบ (blast radius)</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px">
           <div class="tk changed"><span class="n">แก้</span><div class="t">EnEnrollmentRelation</div><span class="mono">bool? → รหัส</span></div>
           <div class="tk changed"><span class="n">แก้</span><div class="t">DmlStudentService · ENDT07</div><span class="mono">ส่งรหัสตรง</span></div>
@@ -193,19 +188,38 @@ dev: 38 ใบไม่ขึ้น · 11 ใบขึ้นเกิน</div>
         </div>
       </div>
       <div>
-        <div class="cap">test matrix (เลนส์ × ครอบด้วย)</div>
-        <table class="t heat">
-          <tr><th>เลนส์</th><th>unit</th><th>SQL</th><th>จอ</th><th>ว่าง</th></tr>
-          <tr><td>กติกา</td><td class="h3">5</td><td class="h0">–</td><td class="h1">2</td><td class="h0">0</td></tr>
-          <tr><td>สถานะข้อมูล</td><td class="h2">3</td><td class="h1">1</td><td class="h1">1</td><td class="hx">1</td></tr>
-          <tr><td>คนอ่านต่อ</td><td class="h2">2</td><td class="h2">2</td><td class="h0">–</td><td class="hx">1</td></tr>
+        <div class="cap">ทดสอบด้วยอะไร</div>
+        <table class="t">
+          <tr><th>วิธี</th><th>เคส</th><th>ทำอะไร</th></tr>
+          <tr><td>test อัตโนมัติ</td><td>4</td><td class="mono">unit test รันซ้ำได้ทุกครั้ง</td></tr>
+          <tr><td>query บน DB dev</td><td>1</td><td class="mono">อ่านอย่างเดียว ดูค่าที่ส่งเข้าทะเบียน</td></tr>
+          <tr><td>เล่นบนจอ</td><td>1</td><td class="mono">happy-screen-test (ถามก่อนเล่น)</td></tr>
+          <tr><td><span class="chip warn">ยังทดสอบไม่ได้</span></td><td>2</td><td class="mono">เหตุผลอยู่ท้ายตาราง</td></tr>
         </table>
-        <p class="mono" style="margin-top:4px">ช่องว่าง: ไม่มีใบใน dev ที่บิดาเป็น 9 · report ไม่ได้ทดสอบ (ไม่แตะ)</p>
       </div>
     </div>
-    <details><summary>test matrix ทั้งตาราง (กติกา · ทางเข้า · สถานะข้อมูล · FE · BE list · BE save · เคส · ครอบด้วย)</summary>
-      <table class="t" style="margin-top:6px"><tr><th>กติกา</th><th>ทางเข้า</th><th>สถานะข้อมูล</th><th>FE</th><th>BE list</th><th>BE save</th><th>เคส</th><th>ครอบด้วย</th></tr>
-        <tr><td>บิดา/มารดาต้องมีสถานภาพ</td><td>แก้ใบเดิม</td><td>null เดิม</td><td>required</td><td>alive_status</td><td>Require</td><td>เปิดใบเก่าแล้วบันทึก</td><td>unit</td></tr></table>
+    <div class="cap" style="margin-top:12px">test case ตามสถานการณ์ · "ถ้า X ระบบต้องได้ Y"</div>
+    <table class="t">
+      <tr><th>#</th><th style="width:30%">สถานการณ์</th><th style="width:28%">ผลที่ต้องได้</th><th>ศัพท์เทคนิค / จุดในโค้ด</th><th>ทดสอบด้วย</th></tr>
+      <tr><td colspan="5" class="cap" style="padding-top:8px">กรอกสถานภาพบิดา / มารดา</td></tr>
+      <tr><td>1</td><td>เปิดใบเก่าที่ยังไม่มีสถานภาพ แล้วกดบันทึก</td><td>บันทึกไม่ผ่าน ต้องเลือกสถานภาพก่อน</td><td class="mono">required · Require(LifeStatus) · ค่าเดิม null</td><td>test อัตโนมัติ</td></tr>
+      <tr><td>2</td><td>เปิดรายการสถานภาพ</td><td>เห็น 3 ตัวเลือกจากตาราง alive_status</td><td class="mono">alive_status รหัส 1 / 0 / 9 · MasterTests</td><td>test อัตโนมัติ</td></tr>
+      <tr><td colspan="5" class="cap" style="padding-top:8px">ส่งเข้าทะเบียน</td></tr>
+      <tr><td>3</td><td>เลือก "9" แล้วส่งเข้าทะเบียน</td><td>ทะเบียนได้รหัส '9' ตรงตัว</td><td class="mono">DmlStudentService · ENDT07</td><td>query บน DB dev</td></tr>
+      <tr><td>4</td><td>ไม่ได้เลือกสถานภาพ แล้วส่งเข้าทะเบียน</td><td>ไม่ส่งค่า (เดิมส่ง '0')</td><td class="mono">life_status null</td><td>test อัตโนมัติ</td></tr>
+      <tr><td colspan="5" class="cap" style="padding-top:8px">ของเดิมที่ต้องไม่พัง</td></tr>
+      <tr><td>5</td><td>เปิดใบเดียวกันที่จอ ENQY01</td><td>เห็น layout และป้ายใหม่เหมือน ENDT01</td><td class="mono">ENQY01 ใช้ detail ร่วม</td><td>เล่นบนจอ</td></tr>
+      <tr><td colspan="5" class="cap" style="padding-top:8px">ตรวจว่า test จับได้จริง</td></tr>
+      <tr><td>6</td><td>ปิดกติกา "ต้องมีสถานภาพ" ชั่วคราว</td><td>test ข้อ 1 ต้องแดง</td><td class="mono">mutation check · RelationRulesTests</td><td>test อัตโนมัติ</td></tr>
+      <tr><td colspan="5" class="cap" style="padding-top:8px">ยังทดสอบไม่ได้</td></tr>
+      <tr><td>7</td><td>ใบที่บิดามีสถานภาพ "9"</td><td>ใช้ผลเดียวกับข้อ 3 บนข้อมูลจริง</td><td class="mono">dev ไม่มีใบแบบนี้ · เสนอ seed script</td><td><span class="chip warn">ยังทดสอบไม่ได้</span></td></tr>
+      <tr><td>8</td><td>report ENRF02 / ISRP05 อ่านค่าใหม่</td><td>—</td><td class="mono">user สั่งไม่แตะ · บันทึกเป็นความเสี่ยง</td><td><span class="chip warn">ยังทดสอบไม่ได้</span></td></tr>
+    </table>
+    <details><summary>เช็คลิสต์คนวิเคราะห์ (เลนส์ 1–12) — หลักฐานว่าไล่ครบ</summary>
+      <table class="t" style="margin-top:6px"><tr><th>เลนส์</th><th>เคส</th><th>หมายเหตุ</th></tr>
+        <tr><td>1 กติกา</td><td>1, 2, 6</td><td></td></tr>
+        <tr><td>6 คนอ่านต่อ</td><td>3, 8</td><td></td></tr>
+        <tr><td>9 ข้อความ / label</td><td>—</td><td class="mono">ไม่เกี่ยว: ไม่เพิ่มข้อความใหม่</td></tr></table>
     </details>
     <div class="chat" style="margin-top:10px"><b>วิธีเขียนที่เลือก:</b> ตามแบบเดิม + ตรวจรหัส alive_status ฝั่ง server · <b>พิมพ์ ok</b> ในแชตเพื่อเริ่ม build</div>
   </div>
@@ -215,7 +229,7 @@ dev: 38 ใบไม่ขึ้น · 11 ใบขึ้นเกิน</div>
   <div class="card">
     <div class="two" style="--cols:1.2fr 1fr">
       <table class="t">
-        <tr><th>acceptance criteria (spec)</th><th>พิสูจน์ด้วย</th></tr>
+        <tr><th>ผลที่ต้องได้ (acceptance criteria)</th><th>พิสูจน์ด้วย</th></tr>
         <tr><td>รายการมาจาก alive_status เป็นรหัส</td><td class="ok">✓ MasterTests</td></tr>
         <tr><td>ไม่มีสถานภาพ → required</td><td class="ok">✓ RelationRulesTests</td></tr>
         <tr><td>'9' ส่งถึงทะเบียน · ค่าว่างไม่ส่ง</td><td class="x">✗ ยังไม่มี test</td></tr>
@@ -223,9 +237,9 @@ dev: 38 ใบไม่ขึ้น · 11 ใบขึ้นเกิน</div>
       <div>
         <div class="cap">test แดง → เขียว</div>
         <p><span class="chip hot">แดง 6</span> → <span class="chip ok">เขียว 6</span></p>
-        <div class="cap" style="margin-top:8px">mutation</div>
-        <p class="mono">ปิด Require(LifeStatus) → 1 test แดง ✓</p>
-        <div class="cap" style="margin-top:8px">quality · ponytail-review</div>
+        <div class="cap" style="margin-top:8px">test จับได้จริงไหม (mutation)</div>
+        <p class="mono">ปิดกติกา "ต้องมีสถานภาพ" (Require(LifeStatus)) → 1 test แดง ✓</p>
+        <div class="cap" style="margin-top:8px">ความซับซ้อนของโค้ด (quality · ponytail-review)</div>
         <p class="mono">complexity สูงสุด 6 ≤ 15 ✓ · nesting ≤ 3 ✓ · ponytail 1 ข้อ แก้แล้ว</p>
       </div>
     </div>

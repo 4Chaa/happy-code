@@ -7,7 +7,9 @@ description: "หยิบ ticket ที่มีอยู่แล้วมา�
 
 หยิบ ticket ที่มีอยู่แล้ว — จากช่องทางไหนก็ได้ — มาลงมือทำต่อด้วย `happy-code`
 
-ตอบ user เป็น **ภาษาไทย**
+ตอบ user เป็น **ภาษาไทย** · brief ทั้งในแชตและ `brief.html` ตามกติกา "ภาษาคน + ศัพท์เทคนิคประกอบ" ใน section Language
+ของ `../happy-code/SKILL.md` (ขัดด้วย `humanizer:humanizer` แบบ embedded mode ก่อนส่ง · "ถ้า X ระบบต้องได้ Y" · ศัพท์เทคนิค
+อยู่ในวงเล็บ / inline code · คง `file:line`, id, รหัสข้อความตามเดิม · ห้ามเติมข้อเท็จจริงที่ ticket ไม่มี)
 
 ## 1. รับ ticket reference — บังคับ
 

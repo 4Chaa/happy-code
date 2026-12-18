@@ -20,7 +20,7 @@ description: >
 Orchestrated pipeline for one development task, executed **solo — no subagents, no Agent/Task
 dispatch at any step**. This holds even when ultracode is on or a system reminder says to use the Workflow tool:
 the user's own instruction (this skill, their memory) comes first. Announce at start (in Thai):
-"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่างเป็นภาพ และช่องพิมพ์เอง) → spec (บอร์ดก่อน → หลัง) → tickets (แผนที่ ticket) → คำถามขั้น 3 (หน้า grill) → บอร์ด confirm (impact + test case matrix) → build เอง (ponytail) → self-review spec+quality (scorecard) → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow · ทุกขั้นมีหน้าภาพ"
+"ใช้ happy-code: ภาพระบบตอนนี้ → grill (โจทย์ก่อน, หน้า HTML คำถาม 1A/1B มี ★ ตัวอย่างเป็นภาพ และช่องพิมพ์เอง) → spec (บอร์ดก่อน → หลัง) → tickets (แผนที่ ticket) → คำถามขั้น 3 (หน้า grill) → บอร์ด confirm (impact + ตาราง test case ตามสถานการณ์) → build เอง (ponytail) → self-review spec+quality (scorecard) → ถามทุก decision → test-case (tdd) → (งาน UI: ถามก่อนเล่นจอ happy-screen-test) → คง branch ไว้ · state.md ตลอด flow · ทุกขั้นมีหน้าภาพ · ทุกข้อความเป็นภาษาคน + ศัพท์เทคนิคประกอบ (humanizer)"
 
 This skill chains existing skills — invoke them, don't reinvent them:
 `mattpocock-skills:grill-with-docs` → `mattpocock-skills:to-spec`
@@ -34,6 +34,21 @@ impact analysis in step 3). For UI work, `happy-code:happy-screen-test` plays th
 ## Language — REQUIRED, ทั้ง flow
 ภาษาและรูปแบบคำตอบตาม section `happy-code:style` (step 1) — ตอบ **ภาษาไทย** ทุกอย่างจนจบ flow
 หรือ user สั่ง "ตอบอังกฤษ"; code / `file:line` / error text / command / ชื่อ skill คงรูปเดิม.
+
+**ภาษาคน + ศัพท์เทคนิคประกอบ — ทุกข้อความที่ user อ่าน, ทุก step.** ครอบแชตทุกขั้น, brief (pick-ticket), หน้าภาพทุกหน้า
+(2a, ข้อความในหน้า grill, spec-board, tickets, บอร์ด confirm, scorecard), สรุป spec, คำถามขั้น 3, test plan และกล่องบนจอของ
+happy-screen-test, รายงานจบงาน. step อื่นอ้างกติกานี้ ไม่เขียนซ้ำ:
+1. ร่างจากข้อมูลจริงก่อน แล้วขัดด้วย `humanizer:humanizer` แบบ embedded mode (เอาแค่ข้อความสุดท้าย) ก่อนส่งแชตหรือเขียนลงหน้า.
+   ไม่ได้ติดตั้ง → ทำตามข้อ 2–6 เอง แล้วบอกหนึ่งบรรทัด.
+2. ขึ้นต้นด้วยคำที่คนใช้งานพูด: ใคร ทำอะไร เห็นอะไร · กติกาและผลที่คาดเขียนเป็น "ถ้า <สถานการณ์> ระบบต้องได้ <ผล>"
+   เช่น "ถ้าคณะกดอนุมัติใบที่เอกสารยังไม่ครบ ระบบต้องไม่ให้ผ่านและขึ้นข้อความเตือน".
+3. ศัพท์เทคนิคอยู่ข้างคำธรรมดา ไม่ขึ้นก่อน: ในวงเล็บ, inline code หรือคอลัมน์ "ศัพท์เทคนิค / จุดในโค้ด"
+   เช่น "บันทึกไม่ผ่าน (`Require(LifeStatus)` · `<file>:<line>`)".
+4. คงรูปเดิม ห้ามแปลหรือเรียบเรียงใหม่: code, `file:line`, รหัสข้อความ, ข้อความ error, ชื่อ field / table / API, คำสั่ง, ตัวเลข.
+5. ห้ามเติมข้อเท็จจริง ตัวเลข หรือชื่อที่ไม่มีในข้อมูลต้นทาง · ข้อมูลไม่พอ → เขียน "ยังไม่รู้" หรือถาม.
+6. ศัพท์ภายในของ skill (เลนส์ 1–12, blast radius, BE list / BE save, tracer bullet, ครอบด้วย) เป็น checklist ของคนวิเคราะห์ —
+   ไม่ใช้เป็นหัวข้อหรือหัวตารางที่ user เห็น ใช้คำที่บอกว่าเกิดอะไรขึ้นแทน แล้ววงเล็บศัพท์ไว้ถ้าจำเป็น
+   (เช่น "ไฟล์ที่แก้ · ที่โดนผลกระทบ (blast radius)").
 
 ## State file — REQUIRED, ทั้ง flow
 เก็บสถานะงานไว้ที่ `.scratch/<feature-slug>/state.md` เพราะ context ถูก compact หรือ hand off ได้
@@ -70,13 +85,14 @@ Branch: <branch> จาก <base>
 | 2b spec | `spec-board.html` | spec-board: ตอนนี้ → หลังทำ ต่อการเปลี่ยนแปลง · งาน BE ใช้ตารางข้อมูลก่อน / หลัง |
 | 2c tickets | `tickets.html` | ticket-map: คอลัมน์ตามลำดับที่ต้องรอ + ลูกศร blocked by · ความคืบหน้าดูที่ Ticket Cockpit |
 | 3 คำถาม | `grill-round-<n>.html` | template grill เดียวกับขั้น 2: วิธีเขียน · FE=BE · โค้ดทีมอื่น · ทางเลือกของ impact — ตอบก่อนทำบอร์ด |
-| 3 confirm | `confirm.html` | confirm-board: chips + blast radius + test matrix + วิธีเขียนที่เลือกแล้ว (+ impact diagram) — ไม่มีคำถามค้าง |
-| 4 review ต่อ ticket | `review-<NN>.html` | scorecard: criteria → พิสูจน์ด้วยอะไร · แดง → เขียว · mutation · quality · diff ดูใน diff pane |
+| 3 confirm | `confirm.html` | confirm-board: chips + ไฟล์ที่แก้ / ที่โดนผลกระทบ + ตาราง test case ตามสถานการณ์ + ทดสอบด้วยอะไร + วิธีเขียนที่เลือกแล้ว (+ impact diagram) — ไม่มีคำถามค้าง |
+| 4 review ต่อ ticket | `review-<NN>.html` | scorecard: ผลที่ต้องได้ → พิสูจน์ด้วยอะไร · แดง → เขียว · test จับได้จริง (mutation) · quality · diff ดูใน diff pane |
 
 - **สร้างจาก kit เท่านั้น:** copy `assets/visual-kit.html` (โฟลเดอร์ `Base directory for this skill`) → เก็บ `<style>` ทั้งก้อน ·
   ใน `<main>` ลบ block KIT ที่ไม่ใช้ แทนข้อมูลตัวอย่างด้วยข้อมูลจริง · ลบบรรทัด `<p class="kit">` · ห้ามเขียน CSS ใหม่ทีละหน้า.
   diagram ยังวาดด้วย `diagram-design` (ภาพระบบตอนนี้ของงาน BE, impact diagram) โดยใช้สีชุดเดียวกัน.
 - **ข้อมูลจริง:** ข้อความบนจอ / ค่าใน DB / `file:line` จริง · ตัวเลขที่ยังไม่ได้วัดเขียนว่า "ประมาณ" หรือ "ตัวอย่าง".
+- **ภาษาคน:** หัวข้อ หัวตาราง และข้อความทุกช่องตามกติกาภาษาคน (Language) — ขัดด้วย humanizer ก่อน render.
 - **ความสมจริง:** ก่อน build = wireframe (`.scr` / `.g` / `.fld`, 12 คอลัมน์เหมือน `col-md-n`) · หลัง build ภาพที่โชว์จอ
   = screenshot จริงจาก Playwright วางข้างไฟล์ (`.shot` + `.mark`). กรอบส้ม `.hl` เฉพาะจุดที่เปลี่ยนหรือผิด ไม่เกิน 2–3 จุดต่อภาพ.
 - **จอแคบ:** สัดส่วนคอลัมน์ของ `.two` ใส่เป็น `style="--cols:1.1fr .9fr"` (ไม่ใช่ `grid-template-columns` ตรง ๆ ซึ่งทำให้ไม่ยุบที่ 900px) ·
@@ -107,7 +123,7 @@ blast radius. Not installed → skip and say so in one line; the step still runs
 ที่ hook ของ plugin นี้ใส่ใน system prompt ทุก session — ไม่ต้องโหลด skill ใด.
 ไม่เห็น section นั้น (ปิด option `thaiStyle` หรือ plugin รุ่นเก่า) → ทำตามสรุปนี้เอง: ตอบไทย · บรรทัดแรกคือสิ่งที่จะทำ ·
 งานหลายขั้นใส่เลข · กลับมาทำต่อ = สรุปสถานะก่อน · ปิดด้วย "ต่อไปทำอะไร" · คำถามมีตัวเลือกใช้ block ตาม step 2.
-plugin caveman เปิดอยู่ → กระชับได้ แต่ห้ามทิ้งเลขขั้น การสรุปสถานะ และบรรทัด "ต่อไปทำอะไร".
+plugin caveman เปิดอยู่ → กระชับได้ แต่ห้ามทิ้งเลขขั้น การสรุปสถานะ บรรทัด "ต่อไปทำอะไร" และกติกาภาษาคน (Language).
 
 ### 2. Grill — `mattpocock-skills:grill-with-docs`
 Invoke `mattpocock-skills:grill-with-docs`. Interview the user about the task until shared understanding.
@@ -338,10 +354,18 @@ outside the task = say so in one line.
 12. **layout ที่ช่องย้าย** — ย้าย / ลบ / เพิ่มช่องบนจอ → แถวที่ช่องนั้นเคยอยู่และแถวที่รับเข้าต้องจัดใหม่ตามกติกาฟอร์ม (step 2) ·
     ทุกจอที่ใช้ component เดียวกัน (เช่น จอ inquiry ที่ใช้ detail ร่วม).
 
-ผลลัพธ์: อยู่ใน `confirm.html` (ด้านล่าง) — heatmap เลนส์ × ครอบด้วย (unit / SQL dev / จอ / ช่องว่าง, ช่องว่างสีเหลือง) +
-ตารางเต็มใน `<details>` คอลัมน์ กติกา · ทางเข้า · สถานะข้อมูล · FE · BE list · BE save · เคส · ครอบด้วย. แชตสรุปจำนวนต่อเลนส์
-และรายการช่องว่าง พร้อมบอกว่าอะไรทดสอบยากหรือไม่ได้และเพราะอะไร. ทางลัด: quick-fix lane หรือ "1 ticket, ไม่แตก"
-ที่ไม่กระทบที่อื่น → matrix ย่อในแชต (เลนส์ 1–4).
+ผลลัพธ์ที่ user เห็น: **ตาราง test case ตามสถานการณ์** ใน `confirm.html` (ด้านล่าง) — ไม่ใช่ตารางเลนส์.
+เลนส์ 1–12 คือ checklist ของคนวิเคราะห์เท่านั้น (run 2026-12-18: heatmap เลนส์ × "BE list / BE save" / "ครอบด้วย" → user อ่านแล้วงง
+ขอภาษาปกติ + คำเทคนิคประกอบ; ตารางสถานการณ์ข้างล่างคือแบบที่ใช้ได้):
+- จัดกลุ่มตามสถานการณ์จริงของงาน ตั้งชื่อกลุ่มด้วยคำของผู้ใช้ เช่น งานอนุมัติ: คณะกดอนุมัติ · งานทะเบียนกดอนุมัติ ·
+  ใครเห็นใบไหน · ใครกดอะไรได้ · ของเดิมที่ต้องไม่พัง · ตรวจว่า test จับได้จริง (เลนส์ 10) · ยังทดสอบไม่ได้ (เลนส์ 11).
+- หนึ่งแถวต่อเคส คอลัมน์ `# | สถานการณ์ | ผลที่ต้องได้ | ศัพท์เทคนิค / จุดในโค้ด | ทดสอบด้วย` · สถานการณ์ + ผลเขียนแบบ
+  "ถ้า X ระบบต้องได้ Y" (กติกาภาษาคน) · `file:line`, รหัสข้อความ, ชื่อ field / API ไปอยู่คอลัมน์ศัพท์เทคนิค.
+- ทดสอบด้วย = test อัตโนมัติ / query บน DB dev / เล่นบนจอ / ยังทดสอบไม่ได้ (+ เหตุผลและทางออก เช่น seed script) ·
+  ตารางเล็ก "ทดสอบด้วยอะไร" นับจำนวนเคสต่อวิธี.
+- การไล่ครบ 12 เลนส์ (รวม `ไม่เกี่ยว: <เหตุผล>`) อยู่ใน `<details>` "เช็คลิสต์คนวิเคราะห์" ท้ายบอร์ด — หลักฐานว่าไล่ครบ ไม่ใช่ตัวหลัก.
+แชต: ตาราง "ทดสอบด้วยอะไร" + รายการที่ยังทดสอบไม่ได้และเพราะอะไร. ทางลัด: quick-fix lane หรือ "1 ticket, ไม่แตก"
+ที่ไม่กระทบที่อื่น → ตารางสถานการณ์ย่อในแชต (ไล่เลนส์ 1–4).
 
 **Option FE=BE — ถามครั้งเดียวต่อ run, เฉพาะงานที่มี validation ทั้ง FE และ BE** (บางโปรเจคไม่ใช้):
 ถามในรอบคำถามของขั้น 3 "ให้ FE กับ BE ตรวจ field เดียวกันด้วยข้อความเดียวกันไหม?" (ตัวอย่างของ on = ตารางข้อความจริงของ
@@ -367,8 +391,9 @@ user ตอบแล้วค่อยทำ test matrix และ `confirm.html
 มีเรื่องให้เลือกข้อเดียว → block ในแชตแทนหน้าคำถาม · ไม่มีเลย → ข้ามไปบอร์ด.
 
 **REQUIRED: `confirm.html` — บอร์ด confirm หน้าเดียว** (Visual pages, block confirm-board ของ kit): chips (แก้กี่ไฟล์ แยก
-BE / FE / test · ไม่แตะแต่กระทบ · จำนวนเคส · ช่องว่าง) → blast radius (การ์ดที่แก้ขอบส้ม · การ์ดที่กระทบ + ความเสี่ยง) →
-test matrix (heatmap + ตารางเต็มใน `<details>`) → impact diagram → วิธีเขียนที่เลือกแล้ว (รหัสที่ตอบ + diff สั้น) → "พิมพ์ ok ในแชต".
+BE / FE / test · ไม่แตะแต่กระทบ · จำนวนเคส · ยังทดสอบไม่ได้) → ไฟล์ที่แก้ / ที่โดนผลกระทบ (การ์ดที่แก้ขอบส้ม · การ์ดที่กระทบ
++ ความเสี่ยง) คู่กับตาราง "ทดสอบด้วยอะไร" → ตาราง test case ตามสถานการณ์ (+ เช็คลิสต์เลนส์ใน `<details>`) → impact diagram →
+วิธีเขียนที่เลือกแล้ว (รหัสที่ตอบ + diff สั้น) → "พิมพ์ ok ในแชต". ทุกข้อความบนบอร์ดตามกติกาภาษาคน.
 บอร์ดไม่มีคำถามค้าง: ถ้าทำบอร์ดแล้วเจอเรื่องใหม่ให้เลือก → ถามก่อน แล้วทำบอร์ดใหม่.
 ส่งไฟล์เดียวนี้ (render) แทน impact / test-matrix / architecture ที่เคยแยก 3 ไฟล์.
 
@@ -438,7 +463,7 @@ path and this skill forbids it.
   set; deleting it left saved records with empty dropdown lists.)
 - Multi-layer work (FE/BE): do the layers in sequence, one coherent edit set per layer,
   self-review each layer before moving to the next.
-- Derive test cases with `tdd` from the step-3 test case matrix (its unit rows first) — cases BEFORE code,
+- Derive test cases with `tdd` from the step-3 test case matrix (rows whose "ทดสอบด้วย" is test อัตโนมัติ first) — cases BEFORE code,
   red → green → refactor, then the mutation check per rule (lens 10). Enumerate
   the cases that PROVE the change works AND that would FAIL if the logic regressed:
   happy path, the originally-reported case, boundary / edge cases (empty, single vs
@@ -592,7 +617,7 @@ remaining tasks.
 - Reach the confirm gate without an impact analysis — blast radius (own program AND
   shared/other-people's code) must be reported with แนวทาง before "ok".
 - Reach the confirm gate without the test case matrix (step 3), skip a lens without `ไม่เกี่ยว: <เหตุผล>`, or
-  write a screen test plan whose cases are not the matrix's "จอ" rows.
+  write a screen test plan whose cases are not the rows whose "ทดสอบด้วย" is เล่นบนจอ.
 - Report the impact analysis without a flow diagram (`diagram-design`) — เว้น escape hatch
   "1 ticket + zero impact" ที่ใช้ flow ข้อความบรรทัดเดียว.
 - Ask a grill question with choices but no example of each choice's result (sample data /
@@ -601,6 +626,8 @@ remaining tasks.
 - End a step that has a visual page (Visual pages table) with chat text only, write page CSS by hand instead of
   copying `assets/visual-kit.html`, or let the page replace the chat summary and question.
 - Put a mockup on screen with invented text or widths when the real screen text, DB value or `col-md-n` is known.
+- Send the user jargon-first text (lens numbers, "BE list / BE save", "ครอบด้วย" as headings), skip the `humanizer`
+  pass, or show the test cases as a lens heatmap instead of the situation table (Language, step 3).
 - Put open choices on `confirm.html`, or build the board before step 3's question round is answered: the matrix depends
   on the answers.
 - Run a grill round with choices as chat blocks while `SendUserFile` works, or hand-write its HTML instead of
