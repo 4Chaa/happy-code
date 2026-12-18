@@ -164,6 +164,11 @@ convention เป็นตัวแนะนำ อ้าง `file:line` หร�
 - FE กับ BE อาจไม่ตรงกัน — ตรวจทั้งสองฝั่ง (เลนส์ FE vs BE ใน matrix step 3).
 - เงื่อนไขในจอหนึ่งไม่ใช่กติกาของระบบ — หาว่าที่อื่นใช้กติกาเดียวกันไหมก่อนลอก.
 - เจอโค้ดเดิมที่น่าจะผิด → ชี้ในภาพ 2a (accent) และถามใน grill. ห้ามแก้เงียบ ห้ามลอกต่อเงียบ.
+- **ดูประวัติก่อนแก้หรือลบ.** โค้ด, กติกา หรือฟิลด์ที่ task จะแก้หรือลบ → ดูก่อนว่ามาจากไหนและทำไม:
+  `git log -L <เริ่ม>,<จบ>:<ไฟล์>` หรือ `git blame`, commit / PR ที่เพิ่มมัน, ADR และ `CONTEXT.md`. จดผลหนึ่งบรรทัดใต้ภาพ 2a
+  (`file:line` + commit). หาเหตุผลไม่เจอ → เขียน "ไม่พบเหตุผล" แล้วถามใน grill — ห้ามสรุปเองว่าเป็น debt แล้วลบ
+  (ของที่ดูซ้ำซ้อนอาจตั้งใจให้มี). ข้ามได้: บรรทัดที่เพิ่มใน branch นี้เอง, quick-fix lane ที่แก้บรรทัดเดียว.
+- มี feature map ของโปรเจกต์ (step 8a) แล้วส่วนที่แตะอยู่ในนั้น → อ่านก่อนอ่านโค้ด แล้วเทียบกับโค้ดจริง (map อาจเก่า).
 
 **REQUIRED: งานแตะสิทธิ์ / การมองเห็นข้อมูล → ไล่ทุกจุดที่ข้อมูลโผล่ใน grill** ก่อนล็อกกติกา. แสดงเป็นตารางให้ user
 ตอบทีละแถว (กติกาที่ไม่ได้เขียนต่อแถว = user ต้องทักทีละจุดหลัง build):
@@ -277,6 +282,30 @@ Flow: หา root cause (อ่านโค้ด + repro; สาเหตุไ
 recipes" ใน step 4) → แก้ → test เขียว + ตรวจบนจอ → รายงานสาเหตุ (`file:line`), สิ่งที่แก้ และผลตรวจ
 → commit เมื่อ user สั่ง. ไม่ทำ spec, tickets หรือ impact diagram. บอกหนึ่งบรรทัดว่า "quick-fix lane".
 ไม่เข้าเงื่อนไขข้อใดข้อหนึ่ง → ใช้ full pipeline.
+
+**Bug — กติกาที่ใช้ทั้งใน quick-fix lane และ full pipeline** (ทุกแถวต้องมีหลักฐาน ไม่ใช่เดา):
+- ตั้งสมมติฐาน 2–4 ข้อ แล้วตัดทีละข้อด้วย evidence ที่รันแล้วเห็น (log, query, repro, debugger) — ตัดข้อที่แบ่งพื้นที่
+  ปัญหาได้มากที่สุดก่อน. อ่านโค้ดแล้วเดาไม่นับเป็น evidence.
+- ทุกบรรทัดที่แก้ต้องสืบกลับถึง evidence. "กันไว้ก่อน" / "อาจช่วย" คือสมมติฐาน ไม่ใช่การแก้ → ไม่ส่ง.
+- evidence หักล้างสมมติฐานข้อไหน → revert โค้ดที่สมมติฐานนั้นผลักดัน ห้ามทิ้งไว้เผื่อ.
+- แก้แล้วยังไม่ผ่านเกณฑ์เดิม 2 ครั้งด้วยสมมติฐานเดียวกัน → เขียนสมมติฐานนั้นลง `state.md` แล้วทดสอบมันตรง ๆ
+  ก่อนแก้ครั้งที่ 3.
+- ถามว่า state ที่ทำให้เกิดอาการนั้น "ควรมีอยู่ไหม". ถ้าไม่ควร การใส่ guard ตรงนั้นคือซ่อนบั๊ก → หาว่าอะไรสร้าง state นั้น.
+- แก้ทั้ง pattern: grep หา fault เดียวกันใน blast radius. เจอที่อื่น → รายงาน; อยู่นอกขอบเขต → ถามก่อนแก้.
+- รายงานตอนจบ: output จริงของ test แดง แล้วเขียว (ไม่สรุปด้วยคำพูด).
+
+### 2e. Refactor lane — user สั่งปรับโครงสร้าง, พฤติกรรมต้องไม่เปลี่ยน
+ใช้เมื่อ user บอกชัดว่าเป็นการปรับโครงสร้าง (ไม่ใช่ feature หรือ bug) และอยู่ใน blast radius ที่ user สั่ง. เกินประมาณ 5 ไฟล์
+หรือแตะ shared code / API contract → full pipeline (step 3 confirm). เจอ bug หรือฟีเจอร์ที่ขาดระหว่างทาง → แยกออก ทำโครงสร้างให้เสร็จ
+กับ pin เดิมก่อน แล้วค่อยเข้า 2d หรือถาม user. บอกหนึ่งบรรทัดว่า "refactor lane".
+1. **Pin ก่อนแตะโครงสร้าง:** characterization test, snapshot หรือ script เทียบผลเก่า-ใหม่ ที่จับพฤติกรรมปัจจุบัน
+   (type check กับ lint ไม่ใช่ pin). ยังไม่มี test → เขียน pin ก่อน. จดคำสั่งลง `state.md` → How to verify.
+2. **ลบก่อนเพิ่ม:** dead code, wrapper ที่มี caller เดียว, validator ซ้ำ.
+3. **ย้ายเป็นก้าวเล็ก** ให้ pin เขียวทุกก้าว. เปลี่ยน API → migrate caller ทั้งหมดแล้วลบของเก่าในรอบเดียว ไม่เก็บ shim.
+   rename → grep ชื่อเก่าใน string, เอกสาร และ config ด้วย (rename มักพลาดจุดพวกนี้).
+4. **พิสูจน์ว่าไม่เปลี่ยนกับของจริง:** รัน pin + equivalence (script เทียบผล, SQL cross join, หรือจอ) — "compile ผ่าน" ไม่นับ.
+5. **คุ้มไหม:** diff ต้องลดจำนวน layer, branch หรือ state ที่ซ่อน ที่ใดที่หนึ่ง. ไม่ลด → revert แล้วบอก user.
+ไม่ทำ spec, tickets หรือ impact diagram. commit (เมื่อ user สั่ง) แยกเป็น pin → ลบ → ย้าย ถ้า user ต้องการประวัติที่ตามง่าย.
 
 ### 3. Impact analysis → confirm gate
 **Impact analysis FIRST — before the confirm summary, before any code.** Find the blast
@@ -461,8 +490,16 @@ path and this skill forbids it.
   Trace what fires and in which order before and after the deletion, and write that trace in the self-review.
   (Example: a "redundant" `setValue(id)` after `patchValue` re-ran a dependent lookup once its parent field was
   set; deleting it left saved records with empty dropdown lists.)
+  **REQUIRED: finding ต้องรันพิสูจน์.** ข้อสังเกตจาก self-review (ทั้ง spec และ quality) นับเป็น finding ก็ต่อเมื่อมีหลักฐานที่
+  รันแล้วเห็น (test, query, script, จอจริง) หรือชี้ `file:line` พร้อมเดินเคสที่เสียให้เห็นทีละขั้น. ข้อที่ไม่ได้รัน →
+  ติดป้าย "สงสัย" ในรายงาน ห้ามแก้ตามเงียบ ๆ และห้ามนับว่าแก้แล้ว. เช็คไม่ผ่าน → สงสัยวิธีสังเกตก่อน (dev server ยังรันโค้ดเก่า,
+  query ผิด DB) แล้วค่อยสงสัยระบบ. ช่อง "พิสูจน์ด้วยอะไร" ใน scorecard ระบุระดับ: ฉันบอกเอง (ไม่นับ) · ชี้ `file:line` ·
+  เดินเคสให้เห็น · รันจริง · จอจริง.
 - Multi-layer work (FE/BE): do the layers in sequence, one coherent edit set per layer,
   self-review each layer before moving to the next.
+- **Baseline ก่อนแก้ — REQUIRED.** บันทึกพฤติกรรมก่อนเปลี่ยนแล้วจดลง `state.md` → How to verify: bug = repro ที่แดง
+  (กติกา bug ใน 2d); perf = ตัวเลขก่อนแก้; ลบหรือเปลี่ยน logic เดิม = pin หรือผลเก่า (refactor ดู 2e). เทียบหลังแก้ทุกครั้ง.
+  ทำ baseline ไม่ได้ → เขียนหนึ่งบรรทัดว่าทำไม แล้วบอกใน scorecard.
 - Derive test cases with `tdd` from the step-3 test case matrix (rows whose "ทดสอบด้วย" is test อัตโนมัติ first) — cases BEFORE code,
   red → green → refactor, then the mutation check per rule (lens 10). Enumerate
   the cases that PROVE the change works AND that would FAIL if the logic regressed:
@@ -571,6 +608,17 @@ On completion, follow `finishing-a-development-branch` and choose "keep the bran
 (no merge, no PR) unless the user explicitly asks for a PR. Report the commit list and any
 remaining tasks.
 
+### 8a. Feature map — ถามก่อน
+งานแตะส่วนที่ระบบยังไม่มีบันทึกไว้ → ถามหนึ่งครั้งด้วย block 1A/1B ก่อนปิดงาน: "จด feature map ของส่วนที่แตะไหม"
+(★ จด / ข้าม). ยังไม่ได้คำตอบ = ไม่สร้างไฟล์.
+- **ที่เก็บ:** โปรเจกต์มี `CONTEXT.md` หรือ ADR จาก `grill-with-docs` แล้ว → เพิ่มหัวข้อในนั้น; ไม่มี → ถาม user ว่าจะวางที่ไหน
+  (ค่าแนะนำ `docs/feature-map.md`). ไฟล์นี้อยู่ในโปรเจกต์ของ user ไม่ใช่ใน `.scratch/` — เข้า commit ตามกติกา step 7 เท่านั้น.
+- **เนื้อหา "map what you touch":** เฉพาะส่วนที่ task นี้แตะ ต่อหนึ่ง feature: ทางที่ user ไปถึง (จอ / route) · module และไฟล์หลัก ·
+  ข้อมูลที่เกี่ยว · วิธี verify (คำสั่งหรือ test ที่ใช้จริง) · ข้อควรระวังที่เจอ. อย่าไล่ map ทั้งระบบ.
+- **ความผิดซ้ำ → โครงสร้าง:** ถ้ารอบนี้เจอความผิดแบบเดิมซ้ำ ให้เสนอที่เก็บบทเรียนที่แข็งกว่าข้อความ ไม่ใช่แค่จดเตือน:
+  หา module ไม่เจอ → feature map · import ผิด layer → lint · ศัพท์ไม่ตรงกัน → glossary / `CONTEXT.md` ·
+  verify ไม่ได้ → สคริปต์หรือ test · บั๊กเดิมวนมา → regression test. เสนอเป็นตัวเลือก 1A/1B ไม่ลงมือเอง.
+
 **User สั่ง PR / MR:**
 1. **Host:** `git remote get-url origin` แล้วเปิดหน้าเว็บดูก่อนว่าเป็นอะไร (footer, หน้า login) — ห้ามเดา URL.
    - GitHub / GHE → `gh pr create`.
@@ -642,6 +690,11 @@ remaining tasks.
   a write outside a transaction) just because the neighbouring file does it — step 5 says fix it here.
 - Deviate from the codebase pattern for taste, or refactor code outside the blast radius.
 - Treat existing behaviour, names or comments as the requirement without checking ticket / spec / data (step 2a).
+- แก้หรือลบโค้ดเดิมโดยไม่ดูประวัติ (`git log -L` / blame / PR) หรือสรุปเองว่าเป็น debt ทั้งที่ไม่พบเหตุผล (step 2).
+- ส่ง fix ที่ evidence ไม่รองรับ ("กันไว้ก่อน"), ไม่ revert โค้ดของสมมติฐานที่ถูกหักล้าง, หรือแก้ครั้งที่ 3 โดยไม่ทดสอบสมมติฐาน (2d).
+- ปรับโครงสร้างโดยไม่มี pin, หรือเก็บ shim / API เก่าไว้คู่กับของใหม่ (2e).
+- นับ finding ของ self-review ที่ไม่ได้รันพิสูจน์ หรือเริ่มแก้โดยไม่มี baseline (step 4).
+- สร้างไฟล์ feature map โดยไม่ถาม หรือจดนอกส่วนที่แตะ (8a).
 - Reach the confirm gate without the architecture check of the blast radius, or pick a better way of
   writing for the user instead of offering it as a 1A/1B choice (step 3).
 - Commit intermingled / unrelated / user-WIP changes together without the user's once-per-run
